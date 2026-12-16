@@ -1,0 +1,11 @@
+{
+  "id": "blackdot.production-board",
+  "name": "BLACK DOT",
+  "apiVersion": 1,
+  "minBuzzVersion": "1.0.19",
+  "description": "Production team board. Shared live data is kept in the Post Production channel.",
+  "discovery": {
+    "category": "productivity",
+    "tags": ["Production", "Team board"]
+  }
+}
