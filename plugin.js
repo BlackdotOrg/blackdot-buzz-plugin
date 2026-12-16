@@ -1402,7 +1402,7 @@ function mountBoard(host, relay) {
   const VIEWS = ["calendar", "projects", "board", "editorq", "team"];
   function cleanOrder(o) { if (!Array.isArray(o)) return VIEWS.slice(); const r = o.filter((v, i) => VIEWS.includes(v) && o.indexOf(v) === i); VIEWS.forEach(v => { if (!r.includes(v)) r.push(v); }); return r; }
   let TAB_ORDER = VIEWS.slice(); try { TAB_ORDER = cleanOrder(JSON.parse(pref.get("tabOrder"))); } catch (e) { /* default order */ }
-  const UI={gCompact:pref.get("gCompact")!=="0",team:"all",assignee:"",project:"",q:"",mode:"summary",hideDone:false,alert:"",ep:"",pmode:"matrix",ptape:"all",ptie:false,pgroup:pref.get("pgroup")||"air",pq:"",pwho:"",pDone:false,pOpen:{},calY:new Date().getFullYear(),calM:new Date().getMonth(),calShow:{shoot:true,air:true,tape:true,spotd:true,reserve:true,yindee:true,other:true,due:false},calProj:"",calTape:"all"};
+  const UI={gCompact:pref.get("gCompact")!=="0",team:"all",assignee:"",project:"",q:"",mode:"summary",hideDone:false,alert:"",ep:"",pmode:"matrix",ptape:"all",ptie:false,pgroup:pref.get("pgroup")||"air",pq:"",pwho:"",pDone:false,pOpen:{},calY:new Date().getFullYear(),calM:new Date().getMonth(),calShow:{shoot:true,air:true,tape:true,spotd:true,reserve:false,yindee:false,other:false,due:false},calProj:"",calTape:"all"};
 
   /* ---------- errors ---------- */
   const FIELD_LABEL = { name: "ชื่อ", team: "ทีม", role: "ตำแหน่ง", contact: "ช่องทางติดต่อ", title: "ชื่อ", status: "สถานะ", s: "สถานะ", tapeType: "ประเภทเทป", tieIns: "Tie-in", shootDate: "วันถ่ายทำ", airDate: "วันออกอากาศ", tapeDate: "วันส่งเทป", spotDate: "วันส่ง SPOT", dueDate: "วันส่งตรวจ C&P", perDate: "วันส่งตรวจพี่เปอร์", crew: "ทีมงาน", note: "หมายเหตุ", deadline: "Deadline", priority: "Priority", assigneeId: "ผู้รับผิดชอบ", assignee: "ผู้รับผิดชอบ", link: "ลิงก์", date: "วันที่", time: "เวลา", place: "สถานที่", cat: "ประเภทคิว", start: "วันเริ่ม", due: "วันส่ง", days: "จำนวนวัน", editorId: "Editor", projectId: "โปรเจกต์", list: "รายการวันหยุด", no: "EP.", steps: "ขั้นตอนงาน" };
@@ -1544,12 +1544,12 @@ function vCalendar(){
   const ahead=evs.map((e,i)=>[e,i]).filter(([e])=>{const dl=daysBetween(today,e.date);return dl>=0&&dl<=21;});
   const ag={};ahead.forEach(([e,i])=>{(ag[e.date]=ag[e.date]||[]).push(i);});
   const agenda='<div class="panel"><h3>คิว 3 สัปดาห์ข้างหน้า</h3><div class="agenda">'+(Object.keys(ag).length?Object.keys(ag).sort().map(dt=>{const d=new Date(dt+"T00:00:00");return '<div class="ag"><div class="d'+(dt===today?" today":"")+'"><b>'+d.getDate()+'</b><small>'+TH_WD[d.getDay()]+' '+TH_M[d.getMonth()]+'</small></div><div class="evs">'+ag[dt].map(i=>evChip(evs[i],i)).join("")+'</div></div>';}).join(""):'<p class="empty">ยังไม่มีคิวถ่ายทำหรือออกอากาศใน 3 สัปดาห์นี้</p>')+'</div></div>';
-  const kinds=Object.keys(EVK).filter(k=>k!=="due"&&k!=="per"&&k!=="reserve"&&k!=="other").map(k=>'<button class="fchip" data-calkind="'+k+'" aria-pressed="'+!!UI.calShow[k]+'">'+EVK[k]+'</button>').join("");
+  const kinds=Object.keys(EVK).filter(k=>k!=="due"&&k!=="per"&&k!=="reserve"&&k!=="other"&&k!=="yindee").map(k=>'<button class="fchip" data-calkind="'+k+'" aria-pressed="'+!!UI.calShow[k]+'">'+EVK[k]+'</button>').join("");
   const projSel='<select id="calProj" aria-label="โปรเจกต์"><option value="">ทุกโปรเจกต์</option>'+S.projects.map(p=>'<option value="'+esc(p.id)+'"'+(UI.calProj===p.id?" selected":"")+'>'+esc(p.name)+'</option>').join("")+'</select>';
   const tapeSel='<select id="calTape" aria-label="ประเภทเทป"><option value="all">ทุกประเภทเทป</option>'+TAPE.map(t=>'<option value="'+t.k+'"'+(UI.calTape===t.k?" selected":"")+'>'+t.l+'</option>').join("")+'</select>';
-  return '<div class="sec-h"><h2>ปฏิทินคิว</h2><p>คลิกช่องวันที่เพื่อเพิ่มคิวถ่ายทำหรือออกอากาศ · คลิกคิวเพื่อดูหรือแก้รายละเอียด · ลากคิวไปวางวันอื่นเพื่อเลื่อนวัน · กดปุ่มถ่ายทำ / ออกอากาศ / ส่ง SPOT / ส่งเทป / YINDEE เพื่อเลือกว่าจะแสดงคิวประเภทไหน · วันถ่ายทำและวันออกอากาศที่ใส่ในโปรเจกต์หรือเทปจะขึ้นที่นี่อัตโนมัติ</p></div>'+
+  return '<div class="sec-h"><h2>ปฏิทินคิว</h2><p>คลิกช่องวันที่เพื่อเพิ่มคิวถ่ายทำหรือออกอากาศ · คลิกคิวเพื่อดูหรือแก้รายละเอียด · ลากคิวไปวางวันอื่นเพื่อเลื่อนวัน · กดปุ่มถ่ายทำ / ออกอากาศ / ส่ง SPOT / ส่งเทป เพื่อเลือกว่าจะแสดงคิวประเภทไหน · วันถ่ายทำและวันออกอากาศที่ใส่ในโปรเจกต์หรือเทปจะขึ้นที่นี่อัตโนมัติ</p></div>'+
     '<div class="cal-bar"><button class="btn sm" data-calnav="-1" aria-label="เดือนก่อน">‹</button><h3>'+TH_MF[m]+' '+(y+543)+'</h3><button class="btn sm" data-calnav="1" aria-label="เดือนถัดไป">›</button><button class="btn sm" data-calnav="0">เดือนนี้</button><span style="flex:1"></span>'+kinds+tapeSel+'</div>'+
-    '<div class="calkey"><span><i style="background:var(--c-shoot)"></i>ถ่ายทำ</span><span><i style="background:var(--c-air)"></i>ออกอากาศ</span><span><i style="background:#7C3AED"></i>ส่ง SPOT</span><span><i style="background:var(--ink)"></i>ส่งเทป</span><span><i style="background:var(--c-reserve)"></i>Reserve</span><span><i style="background:var(--c-yindee)"></i>คิวรายการ YINDEE</span><span><i style="background:var(--c-other)"></i>คิวทั่วไป</span><span><i style="background:var(--surface);box-shadow:inset 3px 0 0 var(--danger);border:1px solid var(--line)"></i>เทปลูกค้า</span></div>'+
+    '<div class="calkey"><span><i style="background:var(--c-shoot)"></i>ถ่ายทำ</span><span><i style="background:var(--c-air)"></i>ออกอากาศ</span><span><i style="background:#7C3AED"></i>ส่ง SPOT</span><span><i style="background:var(--ink)"></i>ส่งเทป</span><span><i style="background:var(--surface);box-shadow:inset 3px 0 0 var(--danger);border:1px solid var(--line)"></i>เทปลูกค้า</span></div>'+
     grid+agenda;
 }
 function filtered(){
@@ -1977,12 +1977,13 @@ function openGeneral(q){
     return save("queues",{id:q.id,...d},{base:q,initial:read(ctl.first),force:ctl.force});},()=>remove("queues",q.id));
 }
 function openQueue(date){
-  let mode=S.projects.length?"proj":"gen";const newId=uid();
+  if(!S.projects.length){toast("ยังไม่มีโปรเจกต์ เพิ่มโปรเจกต์ที่แท็บโปรเจกต์ก่อน");return;}
+  let mode="proj";const newId=uid();
   const pid0=S.projects.length?S.projects[0].id:"";
   const epOpts=(pid,kind)=>{const E=S.episodes.filter(e=>e.projectId===pid).sort((a,b)=>(Number(a.no)||0)-(Number(b.no)||0));
     const nx=(E.length?Math.max(...E.map(e=>Number(e.no)||0)):0)+1;
     return [{v:"__new",l:"+ เทปใหม่ (EP."+nx+")"}].concat(kind==="shoot"?[{v:"__proj",l:"ทั้งโปรเจกต์ (ไม่ระบุ EP.)"}]:[]).concat(E.map(e=>{const cur=kind==="shoot"?e.shootDate:e.airDate;return {v:e.id,l:"EP."+e.no+(e.title?" · "+e.title:"")+(cur?" (ตอนนี้ "+fmtD(cur)+")":"")};}));};
-  const body='<div class="full"><div class="qseg" role="group" aria-label="ชนิดคิว"><button type="button" data-qm="proj">คิวของโปรเจกต์</button><button type="button" data-qm="yindee">คิวรายการ YINDEE</button><button type="button" data-qm="gen">คิวทั่วไป</button></div></div>'+
+  const body='<div class="full" hidden><div class="qseg" role="group" aria-label="ชนิดคิว"><button type="button" data-qm="proj">คิวของโปรเจกต์</button></div></div>'+
     f("วันที่",'<input type="date" name="date" value="'+esc(date)+'">')+'<div></div>'+
     '<div class="full qgrp" id="qProjF">'+(S.projects.length?
       f("ประเภทคิว",'<select name="kind" id="qKind"><option value="shoot">ถ่ายทำ</option><option value="air">ออกอากาศ</option></select>')+
