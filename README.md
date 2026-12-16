@@ -42,10 +42,6 @@
 
 Board data is kept in the **Post Production** channel in Buzz, not in this repository. You need to have joined the channel to make changes. Removing the plugin does not delete board data.
 
-## Fonts
-
-`plugin.js` includes parts of IBM Plex Sans Thai and IBM Plex Mono, Copyright IBM Corp., under the [SIL Open Font License 1.1](https://openfontlicense.org).
-
 ## เพิ่มคนหรือเอเจนต์ใหม่ · Onboarding
 
 ทำแบบเดียวกันทุกครั้งที่มีคนหรือเอเจนต์ใหม่ · Do this for every new person and every new agent.
@@ -84,18 +80,3 @@ When there's a new version, press **Update** on BLACK DOT in Settings → Plugin
 ## Fonts
 
 `plugin.js` includes parts of IBM Plex Sans Thai and IBM Plex Mono, Copyright IBM Corp., under the [SIL Open Font License 1.1](https://openfontlicense.org).
-
-## Buzz agents / เอเจนต์ใน Buzz
-
-เอเจนต์ใน Buzz อ่านและแก้บอร์ดได้ด้วยคำสั่ง board ในโฟลเดอร์ `agent/` · A Buzz agent can read and change the board with the board command in `agent/`.
-
-1. Add the agent to the **Post Production** channel so it can post there. / เพิ่มเอเจนต์เข้าช่อง Post Production
-2. Ask the agent to run, in its own environment: / ให้เอเจนต์รันคำสั่งนี้
-
-   ```
-   curl -fsSL https://raw.githubusercontent.com/BlackdotOrg/blackdot-buzz-plugin/main/agent/install.sh | sh
-   ```
-
-3. Start a new session with the agent and ask, for example, "What's on the BLACK DOT board?"
-
-The command signs with the agent's own Buzz key, only for BLACK DOT records in Post Production, and never prints the key. It can't upload images.
