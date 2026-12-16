@@ -1289,6 +1289,11 @@ td.sc{text-align:center}
 .gdue{position:absolute;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid var(--ink);z-index:2;pointer-events:none}
 .gbar .gl{position:relative;z-index:3;display:block;padding:5px 8px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.45);pointer-events:none}
 .gair{position:absolute;width:12px;height:12px;background:var(--c-air);transform:rotate(45deg);border:2px solid var(--surface);z-index:2;pointer-events:none}
+.bk-st{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.bk-st.todo{background:var(--sunken);color:var(--muted)}.bk-st.doing{background:#FEF3C7;color:#92400E}.bk-st.done{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.bk-st.na{border:1px dashed var(--line);color:var(--muted)}
+table.bk td{text-align:left;vertical-align:middle}table.bk td small{display:block;font-size:11px}table.bk th{text-align:left}
+table.bk tr.bk-late td{background:color-mix(in srgb,var(--danger) 7%,transparent)}
+.bk-where a{font-size:12px;margin-left:6px}
 .gd.nar,.gc.nar{padding:0;border-left-color:transparent}
 .gd.wk,.gc.wk{border-left:1px solid color-mix(in srgb,var(--ink) 28%,transparent)}
 .gname{width:170px}.gname b{font-size:14px}
@@ -1399,13 +1404,13 @@ function mountBoard(host, relay) {
   let canWrite = false, view = "", pending = false, dead = false;
   const store = createStore(relay, changed), core = createCore(store, toast);
   const { S, todayISO, find, TEAMS, STATUSES, STEP_GROUPS, ALL_STEPS, STEP_ST, TAPE, PRIOS, PSTAT, TH_M, TH_MF, TH_WD, EVK, ST3, STNA, ORDER, ED_KEYS, SPLIT, team, status, member, project, daysBetween, daysLeft, fmtD, isOpen, alertOf, uid, isoOf, sortProjects, projDone, crewOf, stOf, epTape, tieList, workload, st3Label, orderOf, oget, ALLT, findTask, orderProgress, tpl, holidayList, holSet, isoAdd, isWork, nextWork, addWork, wdBetween, tapeDue, spotTarget, teaserTarget, earliestCut, consOf, cutStartOf, internalDateOf, perDateOf, tapeDateOf, planBack, partAs, edNew, fullEnd, cpDateE, perDateE, edBar, editorBars, scheduledProjects, tapeRisk, riskText, jobDue, edConflicts, save, patchDoc, remove, saveProject, deleteProject, saveOrder, saveTask, saveJob, clearQueue, shiftQueue, shiftPart, shiftJob, moveEvent, startQueue, change } = core;
-  const VIEWS = ["calendar", "projects", "board", "editorq", "team"];
+  const VIEWS = ["calendar", "projects", "board", "editorq", "backup", "team"];
   function cleanOrder(o) { if (!Array.isArray(o)) return VIEWS.slice(); const r = o.filter((v, i) => VIEWS.includes(v) && o.indexOf(v) === i); VIEWS.forEach(v => { if (!r.includes(v)) r.push(v); }); return r; }
   let TAB_ORDER = VIEWS.slice(); try { TAB_ORDER = cleanOrder(JSON.parse(pref.get("tabOrder"))); } catch (e) { /* default order */ }
   const UI={gCompact:pref.get("gCompact")!=="0",team:"all",assignee:"",project:"",q:"",mode:"summary",hideDone:false,alert:"",ep:"",pmode:"matrix",ptape:"all",ptie:false,pgroup:pref.get("pgroup")||"air",pq:"",pwho:"",pDone:false,pOpen:{},calY:new Date().getFullYear(),calM:new Date().getMonth(),calShow:{shoot:true,air:true,tape:true,spotd:true,reserve:false,yindee:false,other:false,due:false},calProj:"",calTape:"all"};
 
   /* ---------- errors ---------- */
-  const FIELD_LABEL = { name: "ชื่อ", team: "ทีม", role: "ตำแหน่ง", contact: "ช่องทางติดต่อ", title: "ชื่อ", status: "สถานะ", s: "สถานะ", tapeType: "ประเภทเทป", tieIns: "Tie-in", shootDate: "วันถ่ายทำ", airDate: "วันออกอากาศ", tapeDate: "วันส่งเทป", spotDate: "วันส่ง SPOT", dueDate: "วันส่งตรวจ C&P", perDate: "วันส่งตรวจพี่เปอร์", crew: "ทีมงาน", note: "หมายเหตุ", deadline: "Deadline", priority: "Priority", assigneeId: "ผู้รับผิดชอบ", assignee: "ผู้รับผิดชอบ", link: "ลิงก์", date: "วันที่", time: "เวลา", place: "สถานที่", cat: "ประเภทคิว", start: "วันเริ่ม", due: "วันส่ง", days: "จำนวนวัน", editorId: "Editor", projectId: "โปรเจกต์", list: "รายการวันหยุด", no: "EP.", steps: "ขั้นตอนงาน" };
+  const FIELD_LABEL = { where: "ที่เก็บไฟล์", name: "ชื่อ", team: "ทีม", role: "ตำแหน่ง", contact: "ช่องทางติดต่อ", title: "ชื่อ", status: "สถานะ", s: "สถานะ", tapeType: "ประเภทเทป", tieIns: "Tie-in", shootDate: "วันถ่ายทำ", airDate: "วันออกอากาศ", tapeDate: "วันส่งเทป", spotDate: "วันส่ง SPOT", dueDate: "วันส่งตรวจ C&P", perDate: "วันส่งตรวจพี่เปอร์", crew: "ทีมงาน", note: "หมายเหตุ", deadline: "Deadline", priority: "Priority", assigneeId: "ผู้รับผิดชอบ", assignee: "ผู้รับผิดชอบ", link: "ลิงก์", date: "วันที่", time: "เวลา", place: "สถานที่", cat: "ประเภทคิว", start: "วันเริ่ม", due: "วันส่ง", days: "จำนวนวัน", editorId: "Editor", projectId: "โปรเจกต์", list: "รายการวันหยุด", no: "EP.", steps: "ขั้นตอนงาน" };
   function fieldName(path) {
     const p = path.split("."), g = ORDER.find(x => x.sec === p[0]), it = g && g.items.find(x => x.k === p[1]);
     if (g) return team(g.team).label + " · " + (it ? it.l : FIELD_LABEL[p[1]] || p[1]);
@@ -1471,7 +1476,7 @@ function renderTabs(){
     if (el.querySelector(".dragging")) { pending = true; return; }
     let html = "";
     if (store.state.loaded) {
-      try { html = v === "calendar" ? vCalendar() : v === "editorq" ? vEditorQ() : v === "board" ? vBoard() : v === "projects" ? vProjects() : vTeam(); }
+      try { html = v === "calendar" ? vCalendar() : v === "editorq" ? vEditorQ() : v === "board" ? vBoard() : v === "projects" ? vProjects() : v === "backup" ? vBackup() : vTeam(); }
       catch (e) { console.error("BLACK DOT view failed", e); html = '<div class="panel"><p class="empty">แสดงหน้านี้ไม่ได้ (' + esc(e && e.message) + ")</p></div>"; }
     }
     const key = v + canWrite + html; if (key === lastHtml) return; lastHtml = key; // nothing visible changed
@@ -1490,7 +1495,7 @@ function renderTabs(){
   ["pointerup", "pointercancel", "dragend"].forEach(t => app.addEventListener(t, settle));
 
   /* ---------- views (from the original board) ---------- */
-const TAB_LABEL={calendar:"ปฏิทินคิว",projects:"โปรเจกต์",board:"งานทั้งหมด",editorq:"คิว Editor",team:"ทีม"};
+const TAB_LABEL={calendar:"ปฏิทินคิว",projects:"โปรเจกต์",board:"งานทั้งหมด",editorq:"คิว Editor",backup:"Backup",team:"ทีม"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function duePill(t){
   if(t.status==="done")return '<span class="pill done">เสร็จแล้ว</span>';
@@ -1683,6 +1688,26 @@ function vProjects(){
       '<div style="display:flex;gap:8px;align-items:center"><span style="font-size:12px;color:var(--muted);margin-right:auto">ส่งตรวจ C&P: '+dueTxt+'</span><button class="btn sm" data-viewproject="'+esc(p.id)+'">ดูงาน</button><button class="btn sm needs-write" data-addtaskproj="'+esc(p.id)+'">ใบงาน</button><button class="btn sm needs-write" data-editproject="'+esc(p.id)+'">แก้ไข</button></div></div>';
   }).join("")+'</div>':"")).join("");
 }
+function vBackup(){
+  const today=todayISO(),showDone=!!UI.bkDone;
+  const rows=S.projects.map(p=>{const o=orderOf(p.id),it=oget(o,"producer","backup"),s=it.s||"todo",pr=member(((o&&o.producer)||{}).assignee)||(crewOf(p,"Producer")[0]&&member(crewOf(p,"Producer")[0].id));
+    const shot=p.shootDate&&p.shootDate<=today,ago=shot?daysBetween(p.shootDate,today):null,late=s!=="done"&&s!=="na"&&shot&&ago>=2;return {p,o,it,s,pr,shot,ago,late};});
+  const cnt=k=>rows.filter(r=>r.s===k).length,lateN=rows.filter(r=>r.late).length;
+  const L=rows.filter(r=>showDone||(r.s!=="done"&&r.s!=="na")).sort((a,b)=>(b.late-a.late)||(a.p.shootDate||"9999").localeCompare(b.p.shootDate||"9999")||String(a.p.name).localeCompare(String(b.p.name),"th"));
+  const pill=r=>r.s==="done"?'<span class="bk-st done">ทำแล้ว</span>':r.s==="doing"?'<span class="bk-st doing">กำลังดำเนินการ</span>':r.s==="na"?'<span class="bk-st na">ไม่มี</span>':'<span class="bk-st todo">ยังไม่ได้ทำ</span>';
+  const link=u=>/^https?:\/\//.test(u||"")?'<a href="'+esc(u)+'" target="_blank" rel="noopener">เปิด ↗</a>':"";
+  const body=L.map(r=>'<tr'+(r.late?' class="bk-late"':"")+'><td class="sp"><b>'+esc(r.p.name)+'</b><div class="sp-tags">'+tapeBadge(r.p.tapeType||"normal")+'</div></td>'+
+    '<td><span class="num">'+(r.p.shootDate?fmtD(r.p.shootDate):'<span class="none">—</span>')+'</span>'+(r.late?'<small class="bad">ถ่ายแล้ว '+r.ago+' วัน ยังไม่ backup</small>':r.shot&&r.s!=="done"&&r.s!=="na"?'<small class="warn">ถ่ายแล้ว</small>':"")+'</td>'+
+    '<td>'+(r.pr?esc(r.pr.name):'<span class="none">—</span>')+'</td><td>'+pill(r)+'</td>'+
+    '<td><span class="num">'+(r.it.date?fmtD(r.it.date):'<span class="none">—</span>')+'</span></td>'+
+    '<td class="bk-where">'+(r.it.where?esc(r.it.where):'<span class="none">—</span>')+' '+link(r.it.link)+'</td>'+
+    '<td><button class="btn sm needs-write" data-bk="'+esc(r.p.id)+'">แก้ไข</button></td></tr>').join("");
+  return '<div class="sec-h"><h2>Backup Footage</h2><p>สถานะการ backup footage ของแต่ละเทป ดึงจากใบงานส่วน Producer · แก้ตรงนี้หรือในใบงานก็ได้ ข้อมูลตรงกัน · แถวสีแดง = ถ่ายทำไปแล้ว 2 วันขึ้นไปแต่ยังไม่ backup</p></div>'+
+    '<div class="kpis"><div class="kpi"><b>'+cnt("todo")+'</b><span>ยังไม่ได้ทำ</span></div><div class="kpi"><b>'+cnt("doing")+'</b><span>กำลังดำเนินการ</span></div><div class="kpi"><b>'+cnt("done")+'</b><span>ทำแล้ว</span></div><div class="kpi"'+(lateN?' style="border-color:var(--danger)"':"")+'><b'+(lateN?' style="color:var(--danger)"':"")+'>'+lateN+'</b><span>ถ่ายแล้วยังไม่ backup</span></div></div>'+
+    '<div class="cal-bar" style="margin-top:14px"><button class="btn sm'+(showDone?" on":"")+'" data-bkdone>'+(showDone?"✓ ":"")+'แสดงเทปที่ backup แล้ว</button></div>'+
+    '<div class="tablewrap"><table class="sum bk"><thead><tr><th class="sp">เทป</th><th>วันถ่ายทำ</th><th>Producer</th><th>สถานะ</th><th>วันที่ backup</th><th>ที่เก็บไฟล์</th><th></th></tr></thead><tbody>'+
+    (body||'<tr><td colspan="7" class="empty" style="padding:14px">'+(rows.length?"ทุกเทป backup ครบแล้ว":"ยังไม่มีโปรเจกต์")+'</td></tr>')+'</tbody></table></div>';
+}
 function vTeam(){
   return '<div class="sec-h"><h2>ทีม</h2><button class="btn primary needs-write" data-newmember>+ เพิ่มสมาชิก</button><p>Workload นับงานที่ยังไม่เสร็จ: ว่าง 0–2 · ปกติ 3–5 · หนัก 6 ขึ้นไป ใช้ดูตอนแจกงาน · คลิกชื่อเพื่อดูงานของคนนั้น</p></div><div class="tgroups">'+
   TEAMS.map(tm=>{
@@ -1802,6 +1827,7 @@ function wire(v){
     root.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{UI.mode=b.dataset.mode;render();}));
   }
   if(v==="editorq")wireEditorQ(root);
+  if(v==="backup"){root.querySelectorAll("[data-bk]").forEach(b=>b.addEventListener("click",()=>openBackup(b.dataset.bk)));root.querySelectorAll("[data-bkdone]").forEach(b=>b.addEventListener("click",()=>{UI.bkDone=!UI.bkDone;render();}));}
   if(v==="calendar"){
     root.querySelectorAll("[data-calnav]").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.calnav);if(n===0){const t=new Date();UI.calY=t.getFullYear();UI.calM=t.getMonth();}else{const d=new Date(UI.calY,UI.calM+n,1);UI.calY=d.getFullYear();UI.calM=d.getMonth();}render();}));
     root.querySelectorAll("[data-calkind]").forEach(b=>b.addEventListener("click",()=>{UI.calShow[b.dataset.calkind]=!UI.calShow[b.dataset.calkind];render();}));
@@ -1864,6 +1890,18 @@ function wireEditorQ(root){
   /* ---------- forms ---------- */
   /** onSubmit(fd, ctl) returns an error text, or the save. ctl.first = the form as it opened and
    * ctl.force = "save again after the conflict warning"; both go on to the shared save rules. */
+  function openBackup(pid){
+    const p=project(pid);if(!p)return;const o=orderOf(pid)||null,it=oget(o,"producer","backup");
+    const body=f("เทป",'<input value="'+esc(p.name)+'" disabled>',true)+
+      f("สถานะ",'<select name="s">'+opts(ST3.concat([STNA]).map(x=>({v:x.k,l:x.l})),it.s||"todo")+'</select>')+
+      f("วันที่ backup",'<input type="date" name="date" value="'+esc(it.date||"")+'">')+
+      f("ที่เก็บไฟล์",'<input name="where" maxlength="120" value="'+esc(it.where||"")+'" placeholder="เช่น HDD-03 / NAS /Footage/2569-12">',true)+
+      f("ลิงก์ (ถ้ามี)",'<input name="link" maxlength="500" value="'+esc(it.link||"")+'" placeholder="https://drive.google.com/...">',true);
+    const read=fd=>({s:fd.get("s")||"todo",date:String(fd.get("date")||""),where:String(fd.get("where")||"").trim(),link:String(fd.get("link")||"").trim()});
+    openDialog("Backup Footage",body,(fd,ctl)=>{const v=read(fd);if(v.link&&!/^https?:\/\//.test(v.link))return "ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://";
+      if(v.s==="done"&&!v.date)v.date=todayISO();
+      const i0=read(ctl.first);return saveOrder(pid,{producer:{backup:v}},{base:o,initial:o?{...o,producer:{...(o.producer||{}),backup:{...it,...i0}}}:null,force:ctl.force});});
+  }
   function openDialog(title, body, onSubmit, onDelete) {
     const ro = !canWrite; let force = false, first = null, busy = false;
     form.className = "";
