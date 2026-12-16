@@ -379,7 +379,8 @@ const ORDER=[
     {k:"sub",l:"ใส่ซับรายการ",st:true,sublink:true},
     {k:"draft",l:"ตรวจดราฟเทป",st:true,rev:"internal"},
     {k:"finalTv",l:"Final เทปสำหรับส่งช่อง",st:true},
-    {k:"finalYt",l:"Final VDO สำหรับลง YouTube",st:true}]},
+    {k:"finalYt",l:"Final VDO สำหรับลง YouTube",st:true},
+    {k:"backupExport",l:"Backup Export",st:true}]},
   {sec:"creative",team:"Creative",items:[
     {k:"reserve",l:"Reserve",st:true,date:true,mode:true},
     {k:"script",l:"Script & Information Guest",st:true,link:"Link Script"},
@@ -1689,23 +1690,24 @@ function vProjects(){
   }).join("")+'</div>':"")).join("");
 }
 function vBackup(){
-  const today=todayISO(),showDone=!!UI.bkDone;
-  const rows=S.projects.map(p=>{const o=orderOf(p.id),it=oget(o,"producer","backup"),s=it.s||"todo",pr=member(((o&&o.producer)||{}).assignee)||(crewOf(p,"Producer")[0]&&member(crewOf(p,"Producer")[0].id));
-    const shot=p.shootDate&&p.shootDate<=today,ago=shot?daysBetween(p.shootDate,today):null,late=s!=="done"&&s!=="na"&&shot&&ago>=2;return {p,o,it,s,pr,shot,ago,late};});
+  const today=todayISO(),showDone=!!UI.bkDone,EX=UI.bkKind==="export",KEY=EX?"backupExport":"backup";
+  const rows=S.projects.map(p=>{const o=orderOf(p.id),it=oget(o,"producer",KEY),s=it.s||"todo",pr=member(((o&&o.producer)||{}).assignee)||(crewOf(p,"Producer")[0]&&member(crewOf(p,"Producer")[0].id));
+    const ref=EX?tapeDateOf(p):p.shootDate,shot=ref&&ref<=today,ago=shot?daysBetween(ref,today):null,late=s!=="done"&&s!=="na"&&shot&&ago>=(EX?1:2);return {p,o,it,s,pr,shot,ago,late};});
   const cnt=k=>rows.filter(r=>r.s===k).length,lateN=rows.filter(r=>r.late).length;
-  const L=rows.filter(r=>showDone||(r.s!=="done"&&r.s!=="na")).sort((a,b)=>(b.late-a.late)||(a.p.shootDate||"9999").localeCompare(b.p.shootDate||"9999")||String(a.p.name).localeCompare(String(b.p.name),"th"));
+  const L=rows.filter(r=>showDone||(r.s!=="done"&&r.s!=="na")).sort((a,b)=>(b.late-a.late)||((EX?tapeDateOf(a.p):a.p.shootDate)||"9999").localeCompare((EX?tapeDateOf(b.p):b.p.shootDate)||"9999")||String(a.p.name).localeCompare(String(b.p.name),"th"));
   const pill=r=>r.s==="done"?'<span class="bk-st done">ทำแล้ว</span>':r.s==="doing"?'<span class="bk-st doing">กำลังดำเนินการ</span>':r.s==="na"?'<span class="bk-st na">ไม่มี</span>':'<span class="bk-st todo">ยังไม่ได้ทำ</span>';
   const link=u=>/^https?:\/\//.test(u||"")?'<a href="'+esc(u)+'" target="_blank" rel="noopener">เปิด ↗</a>':"";
   const body=L.map(r=>'<tr'+(r.late?' class="bk-late"':"")+'><td class="sp"><b>'+esc(r.p.name)+'</b><div class="sp-tags">'+tapeBadge(r.p.tapeType||"normal")+'</div></td>'+
-    '<td><span class="num">'+(r.p.shootDate?fmtD(r.p.shootDate):'<span class="none">—</span>')+'</span>'+(r.late?'<small class="bad">ถ่ายแล้ว '+r.ago+' วัน ยังไม่ backup</small>':r.shot&&r.s!=="done"&&r.s!=="na"?'<small class="warn">ถ่ายแล้ว</small>':"")+'</td>'+
+    '<td><span class="num">'+((EX?tapeDateOf(r.p):r.p.shootDate)?fmtD(EX?tapeDateOf(r.p):r.p.shootDate):'<span class="none">—</span>')+'</span>'+(r.late?'<small class="bad">'+(EX?"ส่งเทปแล้ว ":"ถ่ายแล้ว ")+r.ago+' วัน ยังไม่ backup</small>':r.shot&&r.s!=="done"&&r.s!=="na"?'<small class="warn">'+(EX?"ถึงวันส่งเทปแล้ว":"ถ่ายแล้ว")+'</small>':"")+'</td>'+
     '<td>'+(r.pr?esc(r.pr.name):'<span class="none">—</span>')+'</td><td>'+pill(r)+'</td>'+
     '<td><span class="num">'+(r.it.date?fmtD(r.it.date):'<span class="none">—</span>')+'</span></td>'+
     '<td class="bk-where">'+(r.it.where?esc(r.it.where):'<span class="none">—</span>')+' '+link(r.it.link)+'</td>'+
-    '<td><button class="btn sm needs-write" data-bk="'+esc(r.p.id)+'">แก้ไข</button></td></tr>').join("");
-  return '<div class="sec-h"><h2>Backup Footage</h2><p>สถานะการ backup footage ของแต่ละเทป ดึงจากใบงานส่วน Producer · แก้ตรงนี้หรือในใบงานก็ได้ ข้อมูลตรงกัน · แถวสีแดง = ถ่ายทำไปแล้ว 2 วันขึ้นไปแต่ยังไม่ backup</p></div>'+
-    '<div class="kpis"><div class="kpi"><b>'+cnt("todo")+'</b><span>ยังไม่ได้ทำ</span></div><div class="kpi"><b>'+cnt("doing")+'</b><span>กำลังดำเนินการ</span></div><div class="kpi"><b>'+cnt("done")+'</b><span>ทำแล้ว</span></div><div class="kpi"'+(lateN?' style="border-color:var(--danger)"':"")+'><b'+(lateN?' style="color:var(--danger)"':"")+'>'+lateN+'</b><span>ถ่ายแล้วยังไม่ backup</span></div></div>'+
+    '<td><button class="btn sm needs-write" data-bk="'+esc(r.p.id)+'" data-bkkey="'+KEY+'">แก้ไข</button></td></tr>').join("");
+  return '<div class="sec-h"><h2>Backup</h2><p>'+(EX?'สถานะการ backup ไฟล์ export (ไฟล์ Final ที่ส่งช่อง / YouTube / SPOT / Teaser) ของแต่ละเทป · แถวสีแดง = เลยวันส่งเทปแล้วแต่ยังไม่ backup':'สถานะการ backup footage ของแต่ละเทป · แถวสีแดง = ถ่ายทำไปแล้ว 2 วันขึ้นไปแต่ยังไม่ backup')+' · ข้อมูลตรงกับใบงานส่วน Producer</p></div>'+
+    '<div class="qtabs" role="tablist" style="margin-bottom:14px"><button role="tab" data-bkkind="footage" aria-selected="'+!EX+'">Backup Footage</button><button role="tab" data-bkkind="export" aria-selected="'+EX+'">Backup Export</button></div>'+
+    '<div class="kpis"><div class="kpi"><b>'+cnt("todo")+'</b><span>ยังไม่ได้ทำ</span></div><div class="kpi"><b>'+cnt("doing")+'</b><span>กำลังดำเนินการ</span></div><div class="kpi"><b>'+cnt("done")+'</b><span>ทำแล้ว</span></div><div class="kpi"'+(lateN?' style="border-color:var(--danger)"':"")+'><b'+(lateN?' style="color:var(--danger)"':"")+'>'+lateN+'</b><span>'+(EX?"เลยวันส่งเทป ยังไม่ backup":"ถ่ายแล้วยังไม่ backup")+'</span></div></div>'+
     '<div class="cal-bar" style="margin-top:14px"><button class="btn sm'+(showDone?" on":"")+'" data-bkdone>'+(showDone?"✓ ":"")+'แสดงเทปที่ backup แล้ว</button></div>'+
-    '<div class="tablewrap"><table class="sum bk"><thead><tr><th class="sp">เทป</th><th>วันถ่ายทำ</th><th>Producer</th><th>สถานะ</th><th>วันที่ backup</th><th>ที่เก็บไฟล์</th><th></th></tr></thead><tbody>'+
+    '<div class="tablewrap"><table class="sum bk"><thead><tr><th class="sp">เทป</th><th>'+(EX?"วันส่งเทป":"วันถ่ายทำ")+'</th><th>Producer</th><th>สถานะ</th><th>Backup</th><th>ที่เก็บไฟล์</th><th></th></tr></thead><tbody>'+
     (body||'<tr><td colspan="7" class="empty" style="padding:14px">'+(rows.length?"ทุกเทป backup ครบแล้ว":"ยังไม่มีโปรเจกต์")+'</td></tr>')+'</tbody></table></div>';
 }
 function vTeam(){
@@ -1827,7 +1829,7 @@ function wire(v){
     root.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{UI.mode=b.dataset.mode;render();}));
   }
   if(v==="editorq")wireEditorQ(root);
-  if(v==="backup"){root.querySelectorAll("[data-bk]").forEach(b=>b.addEventListener("click",()=>openBackup(b.dataset.bk)));root.querySelectorAll("[data-bkdone]").forEach(b=>b.addEventListener("click",()=>{UI.bkDone=!UI.bkDone;render();}));}
+  if(v==="backup"){root.querySelectorAll("[data-bk]").forEach(b=>b.addEventListener("click",()=>openBackup(b.dataset.bk,b.dataset.bkkey)));root.querySelectorAll("[data-bkkind]").forEach(b=>b.addEventListener("click",()=>{UI.bkKind=b.dataset.bkkind;render();}));root.querySelectorAll("[data-bkdone]").forEach(b=>b.addEventListener("click",()=>{UI.bkDone=!UI.bkDone;render();}));}
   if(v==="calendar"){
     root.querySelectorAll("[data-calnav]").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.calnav);if(n===0){const t=new Date();UI.calY=t.getFullYear();UI.calM=t.getMonth();}else{const d=new Date(UI.calY,UI.calM+n,1);UI.calY=d.getFullYear();UI.calM=d.getMonth();}render();}));
     root.querySelectorAll("[data-calkind]").forEach(b=>b.addEventListener("click",()=>{UI.calShow[b.dataset.calkind]=!UI.calShow[b.dataset.calkind];render();}));
@@ -1890,17 +1892,17 @@ function wireEditorQ(root){
   /* ---------- forms ---------- */
   /** onSubmit(fd, ctl) returns an error text, or the save. ctl.first = the form as it opened and
    * ctl.force = "save again after the conflict warning"; both go on to the shared save rules. */
-  function openBackup(pid){
-    const p=project(pid);if(!p)return;const o=orderOf(pid)||null,it=oget(o,"producer","backup");
+  function openBackup(pid,key){
+    key=key==="backupExport"?"backupExport":"backup";const p=project(pid);if(!p)return;const o=orderOf(pid)||null,it=oget(o,"producer",key);
     const body=f("เทป",'<input value="'+esc(p.name)+'" disabled>',true)+
       f("สถานะ",'<select name="s">'+opts(ST3.concat([STNA]).map(x=>({v:x.k,l:x.l})),it.s||"todo")+'</select>')+
-      f("วันที่ backup",'<input type="date" name="date" value="'+esc(it.date||"")+'">')+
+      f("วันที่ Backup",'<input type="date" name="date" value="'+esc(it.date||"")+'">')+
       f("ที่เก็บไฟล์",'<input name="where" maxlength="120" value="'+esc(it.where||"")+'" placeholder="เช่น HDD-03 / NAS /Footage/2569-12">',true)+
       f("ลิงก์ (ถ้ามี)",'<input name="link" maxlength="500" value="'+esc(it.link||"")+'" placeholder="https://drive.google.com/...">',true);
     const read=fd=>({s:fd.get("s")||"todo",date:String(fd.get("date")||""),where:String(fd.get("where")||"").trim(),link:String(fd.get("link")||"").trim()});
-    openDialog("Backup Footage",body,(fd,ctl)=>{const v=read(fd);if(v.link&&!/^https?:\/\//.test(v.link))return "ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://";
+    openDialog(key==="backupExport"?"Backup Export":"Backup Footage",body,(fd,ctl)=>{const v=read(fd);if(v.link&&!/^https?:\/\//.test(v.link))return "ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://";
       if(v.s==="done"&&!v.date)v.date=todayISO();
-      const i0=read(ctl.first);return saveOrder(pid,{producer:{backup:v}},{base:o,initial:o?{...o,producer:{...(o.producer||{}),backup:{...it,...i0}}}:null,force:ctl.force});});
+      const i0=read(ctl.first);return saveOrder(pid,{producer:{[key]:v}},{base:o,initial:o?{...o,producer:{...(o.producer||{}),[key]:{...it,...i0}}}:null,force:ctl.force});});
   }
   function openDialog(title, body, onSubmit, onDelete) {
     const ro = !canWrite; let force = false, first = null, busy = false;
