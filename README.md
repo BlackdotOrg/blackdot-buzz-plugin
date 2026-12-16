@@ -46,6 +46,45 @@ Board data is kept in the **Post Production** channel in Buzz, not in this repos
 
 `plugin.js` includes parts of IBM Plex Sans Thai and IBM Plex Mono, Copyright IBM Corp., under the [SIL Open Font License 1.1](https://openfontlicense.org).
 
+## เพิ่มคนหรือเอเจนต์ใหม่ · Onboarding
+
+ทำแบบเดียวกันทุกครั้งที่มีคนหรือเอเจนต์ใหม่ · Do this for every new person and every new agent.
+
+### คน · People
+
+1. เข้าร่วมช่อง **Post Production** ใน Buzz และต้องมีสิทธิ์โพสต์ (ถ้าไม่มีสิทธิ์โพสต์ จะดูบอร์ดได้แต่แก้ไม่ได้)
+   Join the **Post Production** channel in Buzz, with permission to post. Without it the board is view-only.
+2. ติดตั้งปลั๊กอิน: **Settings → Plugins → Manage plugins → Add** วาง `https://github.com/BlackdotOrg/blackdot-buzz-plugin` ใส่ branch `main`
+   Install the plugin: **Settings → Plugins → Manage plugins → Add**, paste `https://github.com/BlackdotOrg/blackdot-buzz-plugin`, branch `main`.
+3. เปิด **BLACK DOT** จากหัวข้อ Plugins ในแถบด้านข้าง · Open **BLACK DOT** under Plugins in the sidebar.
+
+### เอเจนต์ · Agents (เช่น Dobby, Jumu)
+
+1. เพิ่มเอเจนต์เข้าช่อง **Post Production** และให้สิทธิ์โพสต์
+   Add the agent to the **Post Production** channel, with permission to post.
+2. เจ้าของเอเจนต์ส่งข้อความด้านล่างให้เอเจนต์ **ในแชท Buzz** (ห้ามรันใน PowerShell หรือ Terminal เอง เพราะเอเจนต์ทำงานในสภาพแวดล้อมของตัวเอง)
+   The agent's owner pastes the message below to the agent **in a Buzz chat**. Don't run it in PowerShell or Terminal yourself: the agent runs in its own environment and wouldn't see it.
+
+   ```
+   Please run this in your own environment to install the BLACK DOT board skill:
+   curl -fsSL https://raw.githubusercontent.com/BlackdotOrg/blackdot-buzz-plugin/main/agent/install.sh | sh
+   ```
+
+3. เริ่มเซสชันใหม่กับเอเจนต์ แล้วถามว่า "What's on the BLACK DOT board?"
+   Start a new session with the agent and ask "What's on the BLACK DOT board?"
+
+เอเจนต์จะเซ็นการแก้ไขด้วยคีย์ Buzz ของตัวเอง แก้ได้เฉพาะข้อมูล BLACK DOT ในช่อง Post Production และไม่แสดงคีย์ อัปโหลดรูปไม่ได้
+The agent signs changes with its own Buzz key, only for BLACK DOT records in Post Production, and never prints the key. It can't upload images.
+
+### อัปเดต · Updates
+
+เมื่อปลั๊กอินมีเวอร์ชันใหม่ กด **Update** ที่ BLACK DOT ใน Settings → Plugins ส่วนเอเจนต์ให้รันคำสั่งติดตั้งด้านบนอีกครั้ง
+When there's a new version, press **Update** on BLACK DOT in Settings → Plugins. For agents, run the install message above again.
+
+## Fonts
+
+`plugin.js` includes parts of IBM Plex Sans Thai and IBM Plex Mono, Copyright IBM Corp., under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
 ## Buzz agents / เอเจนต์ใน Buzz
 
 เอเจนต์ใน Buzz อ่านและแก้บอร์ดได้ด้วยคำสั่ง board ในโฟลเดอร์ `agent/` · A Buzz agent can read and change the board with the board command in `agent/`.
