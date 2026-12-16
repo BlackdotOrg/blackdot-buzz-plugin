@@ -1295,6 +1295,21 @@ td.sc{text-align:center}
 table.bk td{text-align:left;vertical-align:middle}table.bk td small{display:block;font-size:11px}table.bk th{text-align:left}
 table.bk tr.bk-late td{background:color-mix(in srgb,var(--danger) 7%,transparent)}
 .bk-where a{font-size:12px;margin-left:6px}
+.ti-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-top:14px}
+.ti-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.ti-card.over{border-color:var(--danger)}
+.ti-head{display:flex;align-items:flex-start;gap:8px}.ti-head h3{margin:0;font-size:16px;flex:1}.ti-head small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+.ti-left{text-align:right;line-height:1.1}.ti-left b{font-size:26px;display:block}.ti-left span{font-size:11px;color:var(--muted)}
+.ti-left.low b{color:var(--warn,#B7791F)}.ti-left.none b,.ti-left.over b{color:var(--danger)}
+.ti-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--line) 70%,transparent)}
+.ti-bar i{display:block;height:100%}.ti-bar .aired{background:#151821}.ti-bar .booked{background:#F2C230}
+.ti-nums{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}.ti-nums b{color:var(--text,inherit)}
+.ti-nums .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.ti-list{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.ti-list li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ti-list li span.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.ti-list li .num{font-size:12px;color:var(--muted)}.ti-list li.out{opacity:.55}
+.ti-note{font-size:12px;color:var(--muted);white-space:pre-wrap}
 .gd.nar,.gc.nar{padding:0;border-left-color:transparent}
 .gd.wk,.gc.wk{border-left:1px solid color-mix(in srgb,var(--ink) 28%,transparent)}
 .gname{width:170px}.gname b{font-size:14px}
@@ -1404,8 +1419,8 @@ function mountBoard(host, relay) {
   const pref = { get(k) { try { return localStorage.getItem("blackdot." + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("blackdot." + k, v); } catch (e) { /* not kept */ } } };
   let canWrite = false, view = "", pending = false, dead = false;
   const store = createStore(relay, changed), core = createCore(store, toast);
-  const { S, todayISO, find, TEAMS, STATUSES, STEP_GROUPS, ALL_STEPS, STEP_ST, TAPE, PRIOS, PSTAT, TH_M, TH_MF, TH_WD, EVK, ST3, STNA, ORDER, ED_KEYS, SPLIT, team, status, member, project, daysBetween, daysLeft, fmtD, isOpen, alertOf, uid, isoOf, sortProjects, projDone, crewOf, stOf, epTape, tieList, workload, st3Label, orderOf, oget, ALLT, findTask, orderProgress, tpl, holidayList, holSet, isoAdd, isWork, nextWork, addWork, wdBetween, tapeDue, spotTarget, teaserTarget, earliestCut, consOf, cutStartOf, internalDateOf, perDateOf, tapeDateOf, planBack, partAs, edNew, fullEnd, cpDateE, perDateE, edBar, editorBars, scheduledProjects, tapeRisk, riskText, jobDue, edConflicts, save, patchDoc, remove, saveProject, deleteProject, saveOrder, saveTask, saveJob, clearQueue, shiftQueue, shiftPart, shiftJob, moveEvent, startQueue, change } = core;
-  const VIEWS = ["calendar", "projects", "board", "editorq", "backup", "team"];
+  const { S, todayISO, find, TEAMS, STATUSES, STEP_GROUPS, ALL_STEPS, STEP_ST, TAPE, PRIOS, PSTAT, TH_M, TH_MF, TH_WD, EVK, ST3, STNA, ORDER, ED_KEYS, SPLIT, team, status, member, project, daysBetween, daysLeft, fmtD, isOpen, alertOf, uid, isoOf, sortProjects, projDone, crewOf, stOf, epTape, tieList, workload, st3Label, orderOf, oget, ALLT, findTask, orderProgress, setting, tpl, holidayList, holSet, isoAdd, isWork, nextWork, addWork, wdBetween, tapeDue, spotTarget, teaserTarget, earliestCut, consOf, cutStartOf, internalDateOf, perDateOf, tapeDateOf, planBack, partAs, edNew, fullEnd, cpDateE, perDateE, edBar, editorBars, scheduledProjects, tapeRisk, riskText, jobDue, edConflicts, save, patchDoc, remove, saveProject, deleteProject, saveOrder, saveTask, saveJob, clearQueue, shiftQueue, shiftPart, shiftJob, moveEvent, startQueue, change } = core;
+  const VIEWS = ["calendar", "projects", "board", "editorq", "backup", "tiein", "team"];
   function cleanOrder(o) { if (!Array.isArray(o)) return VIEWS.slice(); const r = o.filter((v, i) => VIEWS.includes(v) && o.indexOf(v) === i); VIEWS.forEach(v => { if (!r.includes(v)) r.push(v); }); return r; }
   let TAB_ORDER = VIEWS.slice(); try { TAB_ORDER = cleanOrder(JSON.parse(pref.get("tabOrder"))); } catch (e) { /* default order */ }
   const UI={gCompact:pref.get("gCompact")!=="0",team:"all",assignee:"",project:"",q:"",mode:"summary",hideDone:false,alert:"",ep:"",pmode:"matrix",ptape:"all",ptie:false,pgroup:pref.get("pgroup")||"air",pq:"",pwho:"",pDone:false,pOpen:{},calY:new Date().getFullYear(),calM:new Date().getMonth(),calShow:{shoot:true,air:true,tape:true,spotd:true,reserve:false,yindee:false,other:false,due:false},calProj:"",calTape:"all"};
@@ -1477,7 +1492,7 @@ function renderTabs(){
     if (el.querySelector(".dragging")) { pending = true; return; }
     let html = "";
     if (store.state.loaded) {
-      try { html = v === "calendar" ? vCalendar() : v === "editorq" ? vEditorQ() : v === "board" ? vBoard() : v === "projects" ? vProjects() : v === "backup" ? vBackup() : vTeam(); }
+      try { html = v === "calendar" ? vCalendar() : v === "editorq" ? vEditorQ() : v === "board" ? vBoard() : v === "projects" ? vProjects() : v === "backup" ? vBackup() : v === "tiein" ? vTiein() : vTeam(); }
       catch (e) { console.error("BLACK DOT view failed", e); html = '<div class="panel"><p class="empty">แสดงหน้านี้ไม่ได้ (' + esc(e && e.message) + ")</p></div>"; }
     }
     const key = v + canWrite + html; if (key === lastHtml) return; lastHtml = key; // nothing visible changed
@@ -1496,7 +1511,7 @@ function renderTabs(){
   ["pointerup", "pointercancel", "dragend"].forEach(t => app.addEventListener(t, settle));
 
   /* ---------- views (from the original board) ---------- */
-const TAB_LABEL={calendar:"ปฏิทินคิว",projects:"โปรเจกต์",board:"งานทั้งหมด",editorq:"คิว Editor",backup:"Backup",team:"ทีม"};
+const TAB_LABEL={calendar:"ปฏิทินคิว",projects:"โปรเจกต์",board:"งานทั้งหมด",editorq:"คิว Editor",backup:"Backup",tiein:"Tie-in ลูกค้า",team:"ทีม"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function duePill(t){
   if(t.status==="done")return '<span class="pill done">เสร็จแล้ว</span>';
@@ -1710,6 +1725,28 @@ function vBackup(){
     '<div class="tablewrap"><table class="sum bk"><thead><tr><th class="sp">เทป</th><th>'+(EX?"วันส่งเทป":"วันถ่ายทำ")+'</th><th>Producer</th><th>สถานะ</th><th>Backup</th><th>ที่เก็บไฟล์</th><th></th></tr></thead><tbody>'+
     (body||'<tr><td colspan="7" class="empty" style="padding:14px">'+(rows.length?"ทุกเทป backup ครบแล้ว":"ยังไม่มีโปรเจกต์")+'</td></tr>')+'</tbody></table></div>';
 }
+function tieKey(x){return String(x||"").trim().toLowerCase();}
+function tieContracts(){const l=setting("tieins").list;return Array.isArray(l)?l.filter(c=>c&&c.brand):[];}
+function vTiein(){
+  const today=todayISO(),C=tieContracts(),seen=new Set(C.map(c=>tieKey(c.brand)));
+  const tapes=k=>S.projects.filter(p=>tieList(p).some(t=>tieKey(t)===k)).map(p=>({p,air:p.airDate||tapeDateOf(p)||""})).sort((a,b)=>(a.air||"9999").localeCompare(b.air||"9999")||String(a.p.name).localeCompare(String(b.p.name),"th"));
+  const inPeriod=(c,d)=>!d||((!c.start||d>=c.start)&&(!c.end||d<=c.end));
+  const card=(c,i)=>{const k=tieKey(c.brand),T=tapes(k),inT=T.filter(t=>inPeriod(c,t.air)),aired=inT.filter(t=>t.air&&t.air<today).length,booked=inT.length-aired,slots=Math.max(0,Number(c.slots)||0),left=slots-inT.length;
+    const pct=n=>slots?Math.min(100,n/Math.max(slots,inT.length)*100):0,lc=left<0?"over":left===0?"none":left<=Math.max(1,Math.round(slots*0.2))?"low":"";
+    const per=c.start||c.end?(c.start?fmtD(c.start)+" "+(+c.start.slice(0,4)+543):"…")+" – "+(c.end?fmtD(c.end)+" "+(+c.end.slice(0,4)+543):"…"):"ไม่ได้กำหนดช่วงสัญญา";
+    return '<div class="ti-card'+(left<0?" over":"")+'"><div class="ti-head"><h3>'+esc(c.brand)+'<small>'+per+'</small></h3><div class="ti-left '+lc+'"><b>'+(left<0?"เกิน "+(-left):left)+'</b><span>'+(left<0?"ชิ้นงาน":"ชิ้นงานที่เหลือ")+'</span></div></div>'+
+      '<div class="ti-bar" title="ออกอากาศแล้ว '+aired+' · จองแล้ว '+booked+' · เหลือ '+Math.max(0,left)+'"><i class="aired" style="width:'+pct(aired)+'%"></i><i class="booked" style="width:'+pct(booked)+'%"></i></div>'+
+      '<div class="ti-nums"><span>ซื้อไว้ <b>'+slots+'</b> ชิ้นงาน</span><span><i class="dot" style="background:#151821"></i>ออกอากาศแล้ว <b>'+aired+'</b></span><span><i class="dot" style="background:#F2C230"></i>จองเทปแล้ว <b>'+booked+'</b></span></div>'+
+      (c.note?'<div class="ti-note">'+esc(c.note)+'</div>':"")+
+      '<ul class="ti-list">'+(T.length?T.map(t=>'<li class="'+(inPeriod(c,t.air)?"":"out")+'"><span class="n" data-tip="'+esc(t.p.id)+'">'+esc(t.p.name)+'</span><span class="num">'+(t.air?(t.air<today?"ออกแล้ว ":"ออก ")+fmtD(t.air):"ยังไม่มีวันออกอากาศ")+(inPeriod(c,t.air)?"":" · นอกช่วงสัญญา")+'</span></li>').join(""):'<li><span class="none">ยังไม่มีเทปที่ใส่ Tie-in นี้</span></li>')+'</ul>'+
+      '<div><button class="btn sm needs-write" data-tie="'+i+'">แก้ไขสัญญา</button></div></div>';};
+  const loose=[...new Map(S.projects.flatMap(tieList).filter(t=>!seen.has(tieKey(t))).map(t=>[tieKey(t),t])).values()];
+  const tot=C.reduce((a,c)=>a+Math.max(0,Number(c.slots)||0),0);
+  return '<div class="sec-h"><h2>Tie-in ลูกค้า</h2><button class="btn sm primary needs-write" data-tie="new">+ เพิ่มสัญญา Tie-in</button><p>เช็กสล็อตของแต่ละแบรนด์ · นับจากเทปที่ใส่ชื่อแบรนด์ในช่อง Tie-in ของโปรเจกต์ · ถ้ากำหนดช่วงสัญญา จะนับเฉพาะเทปที่ออกอากาศในช่วงนั้น · เหลือ = ซื้อไว้ − (ออกอากาศแล้ว + จองเทปแล้ว)</p></div>'+
+    (C.length?'<div class="kpis"><div class="kpi"><b>'+C.length+'</b><span>แบรนด์ที่มีสัญญา</span></div><div class="kpi"><b>'+tot+'</b><span>ชิ้นงานที่ซื้อรวม</span></div></div>':"")+
+    (C.length?'<div class="ti-grid">'+C.map(card).join("")+'</div>':'<p class="empty" style="padding:18px 0">ยังไม่มีสัญญา Tie-in · กด "+ เพิ่มสัญญา Tie-in" แล้วใส่ชื่อแบรนด์กับจำนวนชิ้นงานที่ลูกค้าซื้อ</p>')+
+    (loose.length?'<div class="sec-h" style="margin-top:22px"><h2 style="font-size:15px">แบรนด์ที่ยังไม่ได้ใส่จำนวนสล็อต</h2><p>มีในเทปแล้ว แต่ยังไม่มีสัญญา จึงยังคำนวณที่เหลือไม่ได้</p></div><div class="ti-grid">'+loose.map(b=>{const T=tapes(tieKey(b));return '<div class="ti-card"><div class="ti-head"><h3>'+esc(b)+'<small>'+T.length+' เทป</small></h3></div><ul class="ti-list">'+T.map(t=>'<li><span class="n" data-tip="'+esc(t.p.id)+'">'+esc(t.p.name)+'</span><span class="num">'+(t.air?fmtD(t.air):"—")+'</span></li>').join("")+'</ul><div><button class="btn sm needs-write" data-tie="new" data-tiebrand="'+esc(b)+'">+ ใส่จำนวนสล็อต</button></div></div>';}).join("")+'</div>':"");
+}
 function vTeam(){
   return '<div class="sec-h"><h2>ทีม</h2><button class="btn primary needs-write" data-newmember>+ เพิ่มสมาชิก</button><p>Workload นับงานที่ยังไม่เสร็จ: ว่าง 0–2 · ปกติ 3–5 · หนัก 6 ขึ้นไป ใช้ดูตอนแจกงาน · คลิกชื่อเพื่อดูงานของคนนั้น</p></div><div class="tgroups">'+
   TEAMS.map(tm=>{
@@ -1829,6 +1866,7 @@ function wire(v){
     root.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{UI.mode=b.dataset.mode;render();}));
   }
   if(v==="editorq")wireEditorQ(root);
+  if(v==="tiein"){root.querySelectorAll("[data-tie]").forEach(b=>b.addEventListener("click",()=>openTiein(b.dataset.tie,b.dataset.tiebrand)));root.querySelectorAll("[data-tip]").forEach(b=>b.addEventListener("click",()=>{const p=project(b.dataset.tip);p&&openProject(p);}));}
   if(v==="backup"){root.querySelectorAll("[data-bk]").forEach(b=>b.addEventListener("click",()=>openBackup(b.dataset.bk,b.dataset.bkkey)));root.querySelectorAll("[data-bkkind]").forEach(b=>b.addEventListener("click",()=>{UI.bkKind=b.dataset.bkkind;render();}));root.querySelectorAll("[data-bkdone]").forEach(b=>b.addEventListener("click",()=>{UI.bkDone=!UI.bkDone;render();}));}
   if(v==="calendar"){
     root.querySelectorAll("[data-calnav]").forEach(b=>b.addEventListener("click",()=>{const n=Number(b.dataset.calnav);if(n===0){const t=new Date();UI.calY=t.getFullYear();UI.calM=t.getMonth();}else{const d=new Date(UI.calY,UI.calM+n,1);UI.calY=d.getFullYear();UI.calM=d.getMonth();}render();}));
@@ -1892,6 +1930,21 @@ function wireEditorQ(root){
   /* ---------- forms ---------- */
   /** onSubmit(fd, ctl) returns an error text, or the save. ctl.first = the form as it opened and
    * ctl.force = "save again after the conflict warning"; both go on to the shared save rules. */
+  function openTiein(idx,brand){
+    const h0=find("settings","tieins"),L0=tieContracts(),isNew=idx==="new",i=isNew?-1:+idx,c=isNew?{brand:brand||"",slots:"",start:"",end:"",note:""}:L0[i];if(!c)return;
+    const names=[...new Set(S.projects.flatMap(tieList))];
+    const body=f("แบรนด์ / ลูกค้า",'<input name="brand" list="tiBrands" maxlength="60" required value="'+esc(c.brand)+'" placeholder="เช่น ISUZU"><datalist id="tiBrands">'+names.map(t=>'<option value="'+esc(t)+'">').join("")+'</datalist>',true)+
+      f("จำนวนชิ้นงานที่ซื้อ",'<input type="number" name="slots" min="0" max="999" step="1" required value="'+esc(c.slots)+'">')+'<div></div>'+
+      f("เริ่มสัญญา",'<input type="date" name="start" value="'+esc(c.start||"")+'">')+f("สิ้นสุดสัญญา",'<input type="date" name="end" value="'+esc(c.end||"")+'">')+
+      f("หมายเหตุ",'<textarea name="note" maxlength="500" placeholder="เช่น รวม SPOT 2 ชิ้น">'+esc(c.note||"")+'</textarea>',true)+
+      '<p class="full none" style="margin:0;font-size:12px">ชื่อแบรนด์ต้องตรงกับที่ใส่ในช่อง Tie-in ของโปรเจกต์ (ตัวพิมพ์เล็ก-ใหญ่ไม่มีผล)</p>';
+    const read=fd=>({brand:String(fd.get("brand")||"").trim(),slots:Math.max(0,Math.round(Number(fd.get("slots"))||0)),start:fd.get("start")||"",end:fd.get("end")||"",note:String(fd.get("note")||"").trim()});
+    openDialog(isNew?"เพิ่มสัญญา Tie-in":"Tie-in · "+c.brand,body,(fd,ctl)=>{const v=read(fd);if(!v.brand)return "กรุณาใส่ชื่อแบรนด์";if(v.start&&v.end&&v.end<v.start)return "วันสิ้นสุดต้องอยู่หลังวันเริ่ม";
+      if(L0.some((x,j)=>j!==i&&tieKey(x.brand)===tieKey(v.brand)))return "มีสัญญาของ "+v.brand+" อยู่แล้ว";
+      const L=L0.slice();if(isNew)L.push(v);else L[i]=v;L.sort((a,b)=>String(a.brand).localeCompare(String(b.brand),"th"));
+      return save("settings",{id:"tieins",list:L},{base:h0,initial:{list:L0},force:ctl.force});},
+      isNew?null:async()=>{await save("settings",{id:"tieins",list:L0.filter((x,j)=>j!==i)},{base:h0,initial:{list:L0},force:true});});
+  }
   function openBackup(pid,key){
     key=key==="backupExport"?"backupExport":"backup";const p=project(pid);if(!p)return;const o=orderOf(pid)||null,it=oget(o,"producer",key);
     const body=f("เทป",'<input value="'+esc(p.name)+'" disabled>',true)+
