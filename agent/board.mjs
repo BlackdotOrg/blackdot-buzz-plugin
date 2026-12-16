@@ -206,4 +206,6 @@ try {
   store.start(); await Promise.race([ready, new Promise((_, no) => setTimeout(() => no(new Error("the board did not load in time")), 45000))]);
   await COMMANDS[cmd]();
 } catch (e) { if (wrote.length) e.message += " (already saved before this: " + JSON.stringify(wrote.map(w => w.op + " " + w.collection)) + ")"; store.dispose(); client.close(); fail(e); }
-store.dispose(); client.close(); process.exit(0);
+store.dispose(); client.close();
+// Wait for stdout to drain before exiting, so large output (e.g. list orders > 64 KB) is not cut off.
+process.stdout.write("", () => process.exit(0));
