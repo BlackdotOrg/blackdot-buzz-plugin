@@ -1309,7 +1309,8 @@ table.bk tr.bk-late td{background:color-mix(in srgb,var(--danger) 7%,transparent
 .ti-list li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
 .ti-list li span.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .ti-list li .num{font-size:12px;color:var(--muted)}.ti-list li.out{opacity:.55}
-.ti-row{display:grid;grid-template-columns:minmax(0,1.4fr) 150px minmax(0,1.6fr) auto;gap:6px;margin-bottom:6px}.ti-row>*{min-width:0}
+.ti-air{align-self:center;font-size:12px;color:var(--muted);white-space:nowrap}
+.ti-row{display:grid;grid-template-columns:minmax(0,1.4fr) 140px minmax(0,1.6fr) auto;gap:6px;margin-bottom:6px}.ti-row>*{min-width:0}
 @media (max-width:640px){.ti-row{grid-template-columns:1fr 1fr}.ti-row [name="ti_l"]{grid-column:1/-1}}
 .ti-note{font-size:12px;color:var(--muted);white-space:pre-wrap}
 .gd.nar,.gc.nar{padding:0;border-left-color:transparent}
@@ -1732,7 +1733,7 @@ function tieContracts(){const l=setting("tieins").list;return Array.isArray(l)?l
 function vTiein(){
   const today=todayISO(),C=tieContracts(),seen=new Set(C.map(c=>tieKey(c.brand)));
   const tapes=(k,c)=>{const X=new Map(((c&&Array.isArray(c.tapes))?c.tapes:[]).filter(t=>t&&project(t.projectId)).map(t=>[t.projectId,t]));S.projects.filter(p=>tieList(p).some(t=>tieKey(t)===k)).forEach(p=>{if(!X.has(p.id))X.set(p.id,{projectId:p.id});});
-    return [...X.values()].map(t=>{const p=project(t.projectId);return {p,air:t.air||p.airDate||tapeDateOf(p)||"",link:t.link||""};}).sort((a,b)=>(a.air||"9999").localeCompare(b.air||"9999")||String(a.p.name).localeCompare(String(b.p.name),"th"));};
+    return [...X.values()].map(t=>{const p=project(t.projectId);return {p,air:p.airDate||tapeDateOf(p)||"",link:t.link||""};}).sort((a,b)=>(a.air||"9999").localeCompare(b.air||"9999")||String(a.p.name).localeCompare(String(b.p.name),"th"));};
   const inPeriod=(c,d)=>!d||((!c.start||d>=c.start)&&(!c.end||d<=c.end));
   const card=(c,i)=>{const k=tieKey(c.brand),T=tapes(k,c),inT=T.filter(t=>inPeriod(c,t.air)),aired=inT.filter(t=>t.air&&t.air<today).length,booked=inT.length-aired,slots=Math.max(0,Number(c.slots)||0),left=slots-inT.length;
     const pct=n=>slots?Math.min(100,n/Math.max(slots,inT.length)*100):0,lc=left<0?"over":left===0?"none":left<=Math.max(1,Math.round(slots*0.2))?"low":"";
@@ -1745,7 +1746,7 @@ function vTiein(){
       '<div><button class="btn sm needs-write" data-tie="'+i+'">แก้ไขสัญญา</button></div></div>';};
   const loose=[...new Map(S.projects.flatMap(tieList).filter(t=>!seen.has(tieKey(t))).map(t=>[tieKey(t),t])).values()];
   const tot=C.reduce((a,c)=>a+Math.max(0,Number(c.slots)||0),0);
-  return '<div class="sec-h"><h2>Tie-in ลูกค้า</h2><button class="btn sm primary needs-write" data-tie="new">+ เพิ่มสัญญา Tie-in</button><p>เช็กสล็อตของแต่ละแบรนด์ · นับจากเทปที่ใส่ชื่อแบรนด์ในช่อง Tie-in ของโปรเจกต์ และเทปที่เพิ่มในหน้าสัญญา · ถ้ากำหนดช่วงสัญญา จะนับเฉพาะเทปที่ออกอากาศในช่วงนั้น · เหลือ = ซื้อไว้ − (ออกอากาศแล้ว + จองเทปแล้ว)</p></div>'+
+  return '<div class="sec-h"><h2>Tie-in ลูกค้า</h2><button class="btn sm primary needs-write" data-tie="new">+ เพิ่มสัญญา Tie-in</button><p>เช็กสล็อตของแต่ละแบรนด์ · นับจากเทปที่ใส่ชื่อแบรนด์ในช่อง Tie-in ของโปรเจกต์  · ถ้ากำหนดช่วงสัญญา จะนับเฉพาะเทปที่ออกอากาศในช่วงนั้น · เหลือ = ซื้อไว้ − (ออกอากาศแล้ว + จองเทปแล้ว)</p></div>'+
     (C.length?'<div class="kpis"><div class="kpi"><b>'+C.length+'</b><span>แบรนด์ที่มีสัญญา</span></div><div class="kpi"><b>'+tot+'</b><span>ชิ้นงานที่ซื้อรวม</span></div></div>':"")+
     (C.length?'<div class="ti-grid">'+C.map(card).join("")+'</div>':'<p class="empty" style="padding:18px 0">ยังไม่มีสัญญา Tie-in · กด "+ เพิ่มสัญญา Tie-in" แล้วใส่ชื่อแบรนด์กับจำนวนชิ้นงานที่ลูกค้าซื้อ</p>')+
     (loose.length?'<div class="sec-h" style="margin-top:22px"><h2 style="font-size:15px">แบรนด์ที่ยังไม่ได้ใส่จำนวนสล็อต</h2><p>มีในเทปแล้ว แต่ยังไม่มีสัญญา จึงยังคำนวณที่เหลือไม่ได้</p></div><div class="ti-grid">'+loose.map(b=>{const T=tapes(tieKey(b));return '<div class="ti-card"><div class="ti-head"><h3>'+esc(b)+'<small>'+T.length+' เทป</small></h3></div><ul class="ti-list">'+T.map(t=>'<li><span class="n" data-tip="'+esc(t.p.id)+'">'+esc(t.p.name)+'</span><span class="num">'+(t.air?fmtD(t.air):"—")+'</span></li>').join("")+'</ul><div><button class="btn sm needs-write" data-tie="new" data-tiebrand="'+esc(b)+'">+ ใส่จำนวนสล็อต</button></div></div>';}).join("")+'</div>':"");
@@ -1935,27 +1936,34 @@ function wireEditorQ(root){
    * ctl.force = "save again after the conflict warning"; both go on to the shared save rules. */
   function openTiein(idx,brand){
     const h0=find("settings","tieins"),L0=tieContracts(),isNew=idx==="new",i=isNew?-1:+idx,c=isNew?{brand:brand||"",slots:"",start:"",end:"",note:""}:L0[i];if(!c)return;
-    const names=[...new Set(S.projects.flatMap(tieList))];
-    const tagged=new Set(S.projects.filter(p=>tieList(p).some(t=>tieKey(t)===tieKey(c.brand))).map(p=>p.id));
-    const R0=(Array.isArray(c.tapes)?c.tapes:[]).filter(t=>t&&project(t.projectId)).map(t=>({...t}));tagged.forEach(id=>{if(!R0.some(t=>t.projectId===id))R0.push({projectId:id,air:"",link:""});});
+    const names=[...new Set(S.projects.flatMap(tieList))],k0=tieKey(c.brand);
+    // The project's Tie-in field is the one source of "which tapes carry this brand"; the contract only adds each tape's air link.
+    const links=new Map((Array.isArray(c.tapes)?c.tapes:[]).filter(t=>t&&t.projectId).map(t=>[t.projectId,t.link||""]));
+    const R0=S.projects.filter(p=>k0&&(tieList(p).some(t=>tieKey(t)===k0)||links.has(p.id))).map(p=>({projectId:p.id,link:links.get(p.id)||""}));
     const PO=S.projects.slice().sort((a,b)=>(b.airDate||"").localeCompare(a.airDate||"")||String(a.name).localeCompare(String(b.name),"th"));
-    const row=t=>'<div class="ti-row"><select name="ti_p">'+opts([{v:"",l:"— เลือกเทป —"}].concat(PO.map(p=>({v:p.id,l:p.name+(p.airDate?"  ("+fmtD(p.airDate)+")":"")}))),t.projectId||"")+'</select><input type="date" name="ti_a" title="วันออกอากาศ" value="'+esc(t.air||(project(t.projectId)||{}).airDate||"")+'"><input type="url" name="ti_l" maxlength="500" placeholder="ลิงก์ออกอากาศ https://…" value="'+esc(t.link||"")+'"><button type="button" class="btn sm" data-tirm'+(tagged.has(t.projectId)?' disabled title="เทปนี้ใส่แบรนด์ไว้ในโปรเจกต์ เอาออกได้ที่หน้าโปรเจกต์"':"")+' aria-label="เอาเทปออก">×</button></div>';
+    const airTxt=id=>{const p=project(id);return p&&p.airDate?"ออก "+fmtD(p.airDate)+" "+(+p.airDate.slice(0,4)+543):p?"ยังไม่มีวันออกอากาศ":"";};
+    const row=t=>'<div class="ti-row"><select name="ti_p">'+opts([{v:"",l:"— เลือกเทป —"}].concat(PO.map(p=>({v:p.id,l:p.name}))),t.projectId||"")+'</select><span class="ti-air">'+esc(airTxt(t.projectId))+'</span><input type="url" name="ti_l" maxlength="500" placeholder="ลิงก์ออกอากาศ https://…" value="'+esc(t.link||"")+'"><button type="button" class="btn sm" data-tirm aria-label="เอาเทปออก">×</button></div>';
     const body=f("แบรนด์ / ลูกค้า",'<input name="brand" list="tiBrands" maxlength="60" required value="'+esc(c.brand)+'" placeholder="เช่น ISUZU"><datalist id="tiBrands">'+names.map(t=>'<option value="'+esc(t)+'">').join("")+'</datalist>',true)+
       f("จำนวนชิ้นงานที่ซื้อ",'<input type="number" name="slots" min="0" max="999" step="1" required value="'+esc(c.slots)+'">')+'<div></div>'+
       f("เริ่มสัญญา",'<input type="date" name="start" value="'+esc(c.start||"")+'">')+f("สิ้นสุดสัญญา",'<input type="date" name="end" value="'+esc(c.end||"")+'">')+
       f("เทปที่ Tie-in · วันออกอากาศ · ลิงก์ออกอากาศ",'<div id="tiRows">'+R0.map(row).join("")+'</div>'+(canWrite?'<button type="button" class="btn sm" id="tiAdd" style="margin-top:6px">+ เพิ่มเทป</button>':""),true)+
       f("หมายเหตุ",'<textarea name="note" maxlength="500" placeholder="เช่น รวม SPOT 2 ชิ้น">'+esc(c.note||"")+'</textarea>',true)+
-      '<p class="full none" style="margin:0;font-size:12px">เทปที่ใส่แบรนด์นี้ในช่อง Tie-in ของโปรเจกต์จะขึ้นมาให้เอง (ตัวพิมพ์เล็ก-ใหญ่ไม่มีผล) · เทปอื่นเพิ่มได้ที่ "+ เพิ่มเทป"</p>';
+      '<p class="full none" style="margin:0;font-size:12px">เพิ่มหรือเอาเทปออกตรงนี้ จะอัปเดตช่อง Tie-in ของโปรเจกต์นั้นให้ด้วย · วันออกอากาศใช้ของโปรเจกต์ แก้ได้ที่หน้าโปรเจกต์</p>';
     const read=fd=>({brand:String(fd.get("brand")||"").trim(),slots:Math.max(0,Math.round(Number(fd.get("slots"))||0)),start:fd.get("start")||"",end:fd.get("end")||"",note:String(fd.get("note")||"").trim(),
-      tapes:(()=>{const P=fd.getAll("ti_p"),A=fd.getAll("ti_a"),L=fd.getAll("ti_l"),seen=new Set(),out=[];P.forEach((id,j)=>{if(!id||seen.has(id))return;seen.add(id);out.push({projectId:id,air:String(A[j]||""),link:String(L[j]||"").trim()});});return out;})()});
-    openDialog(isNew?"เพิ่มสัญญา Tie-in":"Tie-in · "+c.brand,body,(fd,ctl)=>{const v=read(fd);if(!v.brand)return "กรุณาใส่ชื่อแบรนด์";if(v.start&&v.end&&v.end<v.start)return "วันสิ้นสุดต้องอยู่หลังวันเริ่ม";
+      tapes:(()=>{const P=fd.getAll("ti_p"),L=fd.getAll("ti_l"),seen=new Set(),out=[];P.forEach((id,j)=>{if(!id||seen.has(id))return;seen.add(id);const l=String(L[j]||"").trim();out.push(l?{projectId:id,link:l}:{projectId:id});});return out;})()});
+    openDialog(isNew?"เพิ่มสัญญา Tie-in":"Tie-in · "+c.brand,body,async(fd,ctl)=>{const v=read(fd);if(!v.brand)return "กรุณาใส่ชื่อแบรนด์";if(v.start&&v.end&&v.end<v.start)return "วันสิ้นสุดต้องอยู่หลังวันเริ่ม";
       const bad=v.tapes.find(t=>t.link&&!/^https?:\/\/\S+$/.test(t.link));if(bad)return "ลิงก์ของ "+((project(bad.projectId)||{}).name||"")+" ต้องขึ้นต้นด้วย http:// หรือ https://";
       if(L0.some((x,j)=>j!==i&&tieKey(x.brand)===tieKey(v.brand)))return "มีสัญญาของ "+v.brand+" อยู่แล้ว";
+      const k1=tieKey(v.brand),want=new Set(v.tapes.map(t=>t.projectId));
+      for(const p of S.projects){const cur=tieList(p),has=cur.some(t=>{const kk=tieKey(t);return kk===k0||kk===k1;});if(!has&&!want.has(p.id))continue;
+        const rest=cur.filter(t=>{const kk=tieKey(t);return kk!==k0&&kk!==k1;}),next=want.has(p.id)?rest.concat([v.brand]).slice(0,10):rest;
+        if(next.join("\u0001")!==cur.join("\u0001"))await patchDoc("projects",p.id,{tieIns:next});}
+      v.tapes=v.tapes.filter(t=>t.link);if(!v.tapes.length)delete v.tapes;
       const L=L0.slice();if(isNew)L.push(v);else L[i]=v;L.sort((a,b)=>String(a.brand).localeCompare(String(b.brand),"th"));
       return save("settings",{id:"tieins",list:L},{base:h0,initial:{list:L0},force:ctl.force});},
       isNew?null:async()=>{await save("settings",{id:"tieins",list:L0.filter((x,j)=>j!==i)},{base:h0,initial:{list:L0},force:true});});
-    const box=$("#tiRows"),wireRows=()=>box.querySelectorAll(".ti-row").forEach(r=>{if(r.dataset.w)return;r.dataset.w=1;const sel=r.querySelector("select"),d=r.querySelector('[name="ti_a"]');
-      sel.addEventListener("change",()=>{const p=project(sel.value);if(p&&!d.value)d.value=p.airDate||"";});const x=r.querySelector("[data-tirm]");x&&x.addEventListener("click",()=>r.remove());});
+    const box=$("#tiRows"),wireRows=()=>box.querySelectorAll(".ti-row").forEach(r=>{if(r.dataset.w)return;r.dataset.w=1;const sel=r.querySelector("select"),d=r.querySelector(".ti-air");
+      sel.addEventListener("change",()=>{d.textContent=airTxt(sel.value);});const x=r.querySelector("[data-tirm]");x&&x.addEventListener("click",()=>r.remove());});
     wireRows();const ad=$("#tiAdd");ad&&ad.addEventListener("click",()=>{box.insertAdjacentHTML("beforeend",row({}));wireRows();box.lastElementChild.querySelector("select").focus();});
   }
   function openBackup(pid,key){
