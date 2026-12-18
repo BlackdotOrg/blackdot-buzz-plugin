@@ -1314,6 +1314,16 @@ table.bk tr.bk-late td{background:color-mix(in srgb,var(--danger) 7%,transparent
 .ti-air{align-self:center;font-size:12px;color:var(--muted);white-space:nowrap}
 .ti-row{display:grid;grid-template-columns:minmax(0,1.4fr) 140px minmax(0,1.6fr) auto;gap:6px;margin-bottom:6px}.ti-row>*{min-width:0}
 @media (max-width:640px){.ti-row{grid-template-columns:1fr 1fr}.ti-row [name="ti_l"]{grid-column:1/-1}}
+.rs-day{display:grid;grid-template-columns:76px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.rs-day .d{text-align:center;line-height:1.15}.rs-day .d b{display:block;font-family:var(--mono);font-size:22px}.rs-day .d small{color:var(--muted);font-size:11px;display:block;margin-top:4px;line-height:1.4}
+.rs-day .d.today b{color:var(--warn)}.rs-day.past{opacity:.6}
+.rs-items{display:flex;flex-direction:column;gap:8px;min-width:0}
+.rs-it{background:var(--surface);border:1px solid var(--line);border-left:4px solid #0E7490;border-radius:10px;padding:10px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.rs-it.shoot{border-left-color:var(--c-shoot)}.rs-it:hover{border-color:var(--ink)}
+.rs-it h4{margin:0 0 4px;font-size:15px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rs-meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted)}.rs-meta b{color:var(--ink);font-weight:600}
+.rs-note{margin-top:6px;font-size:13px;white-space:pre-wrap;color:var(--ink)}
+.rs-rel{font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--line) 70%,transparent);color:var(--muted)}
 .ti-note{font-size:12px;color:var(--muted);white-space:pre-wrap}
 .gd.nar,.gc.nar{padding:0;border-left-color:transparent}
 .gd.wk,.gc.wk{border-left:1px solid color-mix(in srgb,var(--ink) 28%,transparent)}
@@ -1425,7 +1435,7 @@ function mountBoard(host, relay) {
   let canWrite = false, view = "", pending = false, dead = false;
   const store = createStore(relay, changed), core = createCore(store, toast);
   const { S, todayISO, find, TEAMS, STATUSES, STEP_GROUPS, ALL_STEPS, STEP_ST, TAPE, PRIOS, PSTAT, TH_M, TH_MF, TH_WD, EVK, ST3, STNA, ORDER, ED_KEYS, SPLIT, team, status, member, project, daysBetween, daysLeft, fmtD, isOpen, alertOf, uid, isoOf, sortProjects, projDone, crewOf, stOf, epTape, tieList, workload, st3Label, orderOf, oget, ALLT, findTask, orderProgress, setting, tpl, holidayList, holSet, isoAdd, isWork, nextWork, addWork, wdBetween, tapeDue, spotTarget, teaserTarget, earliestCut, consOf, cutStartOf, internalDateOf, perDateOf, tapeDateOf, planBack, partAs, edNew, fullEnd, cpDateE, perDateE, edBar, editorBars, scheduledProjects, tapeRisk, riskText, jobDue, edConflicts, save, patchDoc, remove, saveProject, deleteProject, saveOrder, saveTask, saveJob, clearQueue, shiftQueue, shiftPart, shiftJob, moveEvent, startQueue, change } = core;
-  const VIEWS = ["calendar", "projects", "board", "editorq", "backup", "tiein", "team"];
+  const VIEWS = ["calendar", "rs", "projects", "board", "editorq", "backup", "tiein", "team"];
   function cleanOrder(o) { if (!Array.isArray(o)) return VIEWS.slice(); const r = o.filter((v, i) => VIEWS.includes(v) && o.indexOf(v) === i); VIEWS.forEach(v => { if (!r.includes(v)) r.push(v); }); return r; }
   let TAB_ORDER = VIEWS.slice(); try { TAB_ORDER = cleanOrder(JSON.parse(pref.get("tabOrder"))); } catch (e) { /* default order */ }
   const UI={gCompact:pref.get("gCompact")!=="0",team:"all",assignee:"",project:"",q:"",mode:"summary",hideDone:false,alert:"",ep:"",pmode:"matrix",ptape:"all",ptie:false,pgroup:pref.get("pgroup")||"air",pq:"",pwho:"",pDone:false,pOpen:{},calY:new Date().getFullYear(),calM:new Date().getMonth(),calShow:{shoot:true,air:true,tape:true,spotd:true,research:true,meeting:true,reserve:false,yindee:false,other:false,due:false},calProj:"",calTape:"all"};
@@ -1497,7 +1507,7 @@ function renderTabs(){
     if (el.querySelector(".dragging")) { pending = true; return; }
     let html = "";
     if (store.state.loaded) {
-      try { html = v === "calendar" ? vCalendar() : v === "editorq" ? vEditorQ() : v === "board" ? vBoard() : v === "projects" ? vProjects() : v === "backup" ? vBackup() : v === "tiein" ? vTiein() : vTeam(); }
+      try { html = v === "calendar" ? vCalendar() : v === "editorq" ? vEditorQ() : v === "board" ? vBoard() : v === "projects" ? vProjects() : v === "backup" ? vBackup() : v === "tiein" ? vTiein() : v === "rs" ? vRS() : vTeam(); }
       catch (e) { console.error("BLACK DOT view failed", e); html = '<div class="panel"><p class="empty">แสดงหน้านี้ไม่ได้ (' + esc(e && e.message) + ")</p></div>"; }
     }
     const key = v + canWrite + html; if (key === lastHtml) return; lastHtml = key; // nothing visible changed
@@ -1516,7 +1526,7 @@ function renderTabs(){
   ["pointerup", "pointercancel", "dragend"].forEach(t => app.addEventListener(t, settle));
 
   /* ---------- views (from the original board) ---------- */
-const TAB_LABEL={calendar:"ปฏิทินคิว",projects:"โปรเจกต์",board:"งานทั้งหมด",editorq:"คิว Editor",backup:"Backup",tiein:"Tie-in ลูกค้า",team:"ทีม"};
+const TAB_LABEL={calendar:"ปฏิทินคิว",projects:"โปรเจกต์",board:"งานทั้งหมด",editorq:"คิว Editor",backup:"Backup",rs:"Research & Shooting",tiein:"Tie-in ลูกค้า",team:"ทีม"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function duePill(t){
   if(t.status==="done")return '<span class="pill done">เสร็จแล้ว</span>';
@@ -1753,6 +1763,31 @@ function vTiein(){
     (C.length?'<div class="ti-grid">'+C.map(card).join("")+'</div>':'<p class="empty" style="padding:18px 0">ยังไม่มีสัญญา Tie-in · กด "+ เพิ่มสัญญา Tie-in" แล้วใส่ชื่อแบรนด์กับจำนวนชิ้นงานที่ลูกค้าซื้อ</p>')+
     (loose.length?'<div class="sec-h" style="margin-top:22px"><h2 style="font-size:15px">แบรนด์ที่ยังไม่ได้ใส่จำนวนสล็อต</h2><p>มีในเทปแล้ว แต่ยังไม่มีสัญญา จึงยังคำนวณที่เหลือไม่ได้</p></div><div class="ti-grid">'+loose.map(b=>{const T=tapes(tieKey(b));return '<div class="ti-card"><div class="ti-head"><h3>'+esc(b)+'<small>'+T.length+' เทป</small></h3></div><ul class="ti-list">'+T.map(t=>'<li><span class="n" data-tip="'+esc(t.p.id)+'">'+esc(t.p.name)+'</span><span class="num">'+(t.air?fmtD(t.air):"—")+'</span></li>').join("")+'</ul><div><button class="btn sm needs-write" data-tie="new" data-tiebrand="'+esc(b)+'">+ ใส่จำนวนสล็อต</button></div></div>';}).join("")+'</div>':"");
 }
+function rsRel(d,today){const n=daysBetween(today,d);return n===0?"วันนี้":n===1?"พรุ่งนี้":n>0?"อีก "+n+" วัน":(-n)+" วันที่แล้ว";}
+function rsResearch(){return S.queues.filter(q=>q.cat==="research"&&q.date).map(q=>({date:q.date,time:q.time||"",q}));}
+function rsShoots(){const out=[];
+  S.episodes.forEach(e=>{if(!e.shootDate)return;const p=project(e.projectId);if(!p)return;out.push({date:e.shootDate,p,ep:e});});
+  S.projects.forEach(p=>{if(p.shootDate&&!S.episodes.some(e=>e.projectId===p.id&&e.shootDate===p.shootDate))out.push({date:p.shootDate,p,ep:null});});
+  return out;}
+function vRS(){
+  const today=todayISO(),SH=UI.rsKind==="shoot",past=!!UI.rsPast;
+  const all=SH?rsShoots():rsResearch(),L=all.filter(r=>past||r.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||"").localeCompare(String(b.time||""))||String(SH?a.p.name:a.q.title).localeCompare(String(SH?b.p.name:b.q.title),"th"));
+  const up=all.filter(r=>r.date>=today),wk=up.filter(r=>daysBetween(today,r.date)<=7).length,nxt=up.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const names=(p,tk)=>crewOf(p,tk).map(x=>(member(x.id)||{}).name).filter(Boolean).join(", ");
+  const item=r=>{if(!SH){const q=r.q;return '<button class="rs-it" data-rsq="'+esc(q.id)+'"><h4>'+esc(q.title||"Research")+'</h4><div class="rs-meta">'+(q.time?'<span>เวลา <b>'+esc(q.time)+'</b></span>':"")+(q.place?'<span>สถานที่ <b>'+esc(q.place)+'</b></span>':"")+(!q.time&&!q.place?'<span>ยังไม่ระบุเวลา / สถานที่</span>':"")+'</div>'+(q.note?'<div class="rs-note">'+esc(q.note)+'</div>':"")+'</button>';}
+    const p=r.p,cr=[["Producer","Producer"],["Creative","Creative"],["Content Creator","Content"],["Production Support & Co-ordinator","Support"]].map(([tk,l])=>{const n=names(p,tk);return n?'<span>'+l+' <b>'+esc(n)+'</b></span>':"";}).join("");
+    const rs=oget(orderOf(p.id),"creative","reserve");
+    return '<button class="rs-it shoot" '+(r.ep?'data-rsep="'+esc(r.ep.id)+'"':'data-rsp="'+esc(p.id)+'"')+'><h4>'+esc(p.name)+(r.ep?' · '+esc(epName(r.ep)):"")+' '+tapeBadge((r.ep&&r.ep.tapeType)||p.tapeType||"normal")+tieBadges(p)+'</h4><div class="rs-meta">'+
+      '<span>สถานะ <b>'+esc(p.status||"—")+'</b></span>'+(p.airDate?'<span>ออกอากาศ <b>'+fmtD(p.airDate)+'</b></span>':"")+(rs.date?'<span>Reserve <b>'+fmtD(rs.date)+(rs.mode?" · "+(rs.mode==="online"?"Online":"On site"):"")+'</b></span>':"")+cr+'</div>'+
+      ((r.ep&&r.ep.note)||p.note?'<div class="rs-note">'+esc((r.ep&&r.ep.note)||p.note)+'</div>':"")+'</button>';};
+  const G={};L.forEach(r=>{(G[r.date]=G[r.date]||[]).push(r);});
+  const days=Object.keys(G).map(dt=>{const d=new Date(dt+"T00:00:00");return '<div class="rs-day'+(dt<today?" past":"")+'"><div class="d'+(dt===today?" today":"")+'"><b>'+d.getDate()+'</b><small>'+TH_WD[d.getDay()]+' '+TH_M[d.getMonth()]+' '+(d.getFullYear()+543)+'</small><small><span class="rs-rel">'+rsRel(dt,today)+'</span></small></div><div class="rs-items">'+G[dt].map(item).join("")+'</div></div>';}).join("");
+  return '<div class="sec-h"><h2>Research &amp; Shooting</h2>'+(SH?"":'<button class="btn sm primary needs-write" data-rsadd>+ เพิ่มคิว Research</button>')+'<p>'+(SH?'สรุปคิวถ่ายทำทั้งหมด เรียงตามวันถ่าย · ดึงจากวันถ่ายทำของโปรเจกต์และเทป · คลิกเพื่อดูหรือแก้รายละเอียด':'สรุปคิว Research ทั้งหมด เรียงตามวันและเวลา · ดึงจากคิว Research ในปฏิทิน · คลิกเพื่อดูหรือแก้รายละเอียด')+'</p></div>'+
+    '<div class="qtabs" role="tablist" style="margin-bottom:14px"><button role="tab" data-rskind="research" aria-selected="'+!SH+'">Research</button><button role="tab" data-rskind="shoot" aria-selected="'+SH+'">Shooting</button></div>'+
+    '<div class="kpis"><div class="kpi"><b>'+up.length+'</b><span>'+(SH?"คิวถ่ายทำที่จะถึง":"คิว Research ที่จะถึง")+'</span></div><div class="kpi"><b>'+wk+'</b><span>ภายใน 7 วัน</span></div><div class="kpi"><b class="num" style="font-size:20px">'+(nxt?fmtD(nxt.date):"—")+'</b><span>'+(nxt?"คิวถัดไป · "+rsRel(nxt.date,today):"ยังไม่มีคิวถัดไป")+'</span></div></div>'+
+    '<div class="cal-bar" style="margin-top:14px"><button class="btn sm'+(past?" on":"")+'" data-rspast>'+(past?"✓ ":"")+'แสดงคิวที่ผ่านมาแล้ว</button></div>'+
+    '<div class="panel" style="margin-top:12px">'+(days||'<p class="empty" style="padding:14px 0">'+(SH?"ยังไม่มีคิวถ่ายทำ"+(past?"":"ที่จะถึง")+" · ใส่วันถ่ายทำได้ที่หน้าโปรเจกต์ หรือกดช่องวันในปฏิทิน":"ยังไม่มีคิว Research"+(past?"":"ที่จะถึง")+" · กด \"+ เพิ่มคิว Research\" หรือกดช่องวันในปฏิทิน")+'</p>')+'</div>';
+}
 function vTeam(){
   return '<div class="sec-h"><h2>ทีม</h2><button class="btn primary needs-write" data-newmember>+ เพิ่มสมาชิก</button><p>Workload นับงานที่ยังไม่เสร็จ: ว่าง 0–2 · ปกติ 3–5 · หนัก 6 ขึ้นไป ใช้ดูตอนแจกงาน · คลิกชื่อเพื่อดูงานของคนนั้น</p></div><div class="tgroups">'+
   TEAMS.map(tm=>{
@@ -1872,6 +1907,9 @@ function wire(v){
     root.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{UI.mode=b.dataset.mode;render();}));
   }
   if(v==="editorq")wireEditorQ(root);
+  if(v==="rs"){root.querySelectorAll("[data-rskind]").forEach(b=>b.addEventListener("click",()=>{UI.rsKind=b.dataset.rskind;render();}));root.querySelectorAll("[data-rspast]").forEach(b=>b.addEventListener("click",()=>{UI.rsPast=!UI.rsPast;render();}));
+    root.querySelectorAll("[data-rsq]").forEach(b=>b.addEventListener("click",()=>openGeneral(S.queues.find(x=>x.id===b.dataset.rsq))));root.querySelectorAll("[data-rsep]").forEach(b=>b.addEventListener("click",()=>openEpisode(S.episodes.find(x=>x.id===b.dataset.rsep))));
+    root.querySelectorAll("[data-rsp]").forEach(b=>b.addEventListener("click",()=>{const p=project(b.dataset.rsp);p&&openProject(p);}));root.querySelectorAll("[data-rsadd]").forEach(b=>b.addEventListener("click",()=>openQueue(todayISO(),"research")));}
   if(v==="tiein"){root.querySelectorAll("[data-tie]").forEach(b=>b.addEventListener("click",()=>openTiein(b.dataset.tie,b.dataset.tiebrand)));root.querySelectorAll("[data-tip]").forEach(b=>b.addEventListener("click",()=>{const p=project(b.dataset.tip);p&&openProject(p);}));}
   if(v==="backup"){root.querySelectorAll("[data-bk]").forEach(b=>b.addEventListener("click",()=>openBackup(b.dataset.bk,b.dataset.bkkey)));root.querySelectorAll("[data-bkkind]").forEach(b=>b.addEventListener("click",()=>{UI.bkKind=b.dataset.bkkind;render();}));root.querySelectorAll("[data-bkdone]").forEach(b=>b.addEventListener("click",()=>{UI.bkDone=!UI.bkDone;render();}));}
   if(v==="calendar"){
@@ -2093,8 +2131,8 @@ function openGeneral(q){
   openDialog(QC[cur],body,(fd,ctl)=>{const d=read(fd);if(!d.date)return "กรุณาเลือกวันที่";if(!d.title)return "กรุณาใส่ชื่อคิว";
     return save("queues",{id:q.id,...d},{base:q,initial:read(ctl.first),force:ctl.force});},()=>remove("queues",q.id));
 }
-function openQueue(date){
-  let mode=S.projects.length?"proj":"research";const newId=uid();
+function openQueue(date,m0){
+  let mode=m0||(S.projects.length?"proj":"research");const newId=uid();
   const pid0=S.projects.length?S.projects[0].id:"";
   const epOpts=(pid,kind)=>{const E=S.episodes.filter(e=>e.projectId===pid).sort((a,b)=>(Number(a.no)||0)-(Number(b.no)||0));
     const nx=(E.length?Math.max(...E.map(e=>Number(e.no)||0)):0)+1;
