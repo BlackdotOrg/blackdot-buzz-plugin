@@ -765,7 +765,7 @@ function cascadeData(e,H){const T=tpl(),wd=(a,b)=>a&&b&&b>=a?wdBetween(a,b,H):0;
     projects: { name: "text!", status: PSTAT, tapeType: ["normal", "client"], tieIns: "texts", startDate: "day", shootDate: "day", airDate: "day", tapeDate: "day", spotDate: "day", dueDate: "day", perDate: "day", note: "text", crew: "crew", code: "text", client: "text" },
     tasks: { title: "text!", team: "team!", assigneeId: "members", deadline: "day", startDate: "day", priority: [1, 2, 3, 4], status: STATUSES.map(s => s.k), link: "link", note: "text", projectId: "projects", episodeId: "episodes", progress: "number", revisions: "number", type: "text" },
     edjobs: { title: "text!", start: "day!", days: "number", editorId: "members", projectId: "projects", s: ["todo", "doing", "done"], note: "text" },
-    queues: { title: "text!", date: "day!", time: "time", place: "text", note: "text", cat: ["general", "yindee", "research", "meeting"] },
+    queues: { title: "text!", date: "day!", time: "time", place: "text", note: "text", cat: ["general", "yindee", "research", "meeting"], mode: ["", "onsite", "online"], who: "texts" },
     episodes: { projectId: "projects!", no: "number", tapeType: ["normal", "client"], shootDate: "day", airDate: "day", title: "text", link: "link", note: "text", steps: "steps" },
   };
   function itemFields(sec, it) {
@@ -1774,7 +1774,7 @@ function vRS(){
   const all=SH?rsShoots():rsResearch(),L=all.filter(r=>past||r.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||"").localeCompare(String(b.time||""))||String(SH?a.p.name:a.q.title).localeCompare(String(SH?b.p.name:b.q.title),"th"));
   const up=all.filter(r=>r.date>=today),wk=up.filter(r=>daysBetween(today,r.date)<=7).length,nxt=up.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
   const names=(p,tk)=>crewOf(p,tk).map(x=>(member(x.id)||{}).name).filter(Boolean).join(", ");
-  const item=r=>{if(!SH){const q=r.q;return '<button class="rs-it" data-rsq="'+esc(q.id)+'"><h4>'+esc(q.title||"Research")+'</h4><div class="rs-meta">'+(q.time?'<span>เวลา <b>'+esc(q.time)+'</b></span>':"")+(q.place?'<span>สถานที่ <b>'+esc(q.place)+'</b></span>':"")+(!q.time&&!q.place?'<span>ยังไม่ระบุเวลา / สถานที่</span>':"")+'</div>'+(q.note?'<div class="rs-note">'+esc(q.note)+'</div>':"")+'</button>';}
+  const item=r=>{if(!SH){const q=r.q;return '<button class="rs-it" data-rsq="'+esc(q.id)+'"><h4>'+esc(q.title||"Research")+'</h4><div class="rs-meta">'+(q.time?'<span>เวลา <b>'+esc(q.time)+'</b></span>':"")+(q.place?'<span>สถานที่ <b>'+esc(q.place)+'</b></span>':"")+(q.mode?'<span>รูปแบบ <b>'+(q.mode==="online"?"Online":"On site")+'</b></span>':"")+((Array.isArray(q.who)&&q.who.length)?'<span>Creative <b>'+esc(q.who.map(id=>(member(id)||{}).name).filter(Boolean).join(", "))+'</b></span>':"")+(!q.time&&!q.place&&!q.mode?'<span>ยังไม่ระบุเวลา / สถานที่</span>':"")+'</div>'+(q.note?'<div class="rs-note">'+esc(q.note)+'</div>':"")+'</button>';}
     const p=r.p,cr=[["Producer","Producer"],["Creative","Creative"],["Content Creator","Content"],["Production Support & Co-ordinator","Support"]].map(([tk,l])=>{const n=names(p,tk);return n?'<span>'+l+' <b>'+esc(n)+'</b></span>':"";}).join("");
     const rs=oget(orderOf(p.id),"creative","reserve");
     return '<button class="rs-it shoot" '+(r.ep?'data-rsep="'+esc(r.ep.id)+'"':'data-rsp="'+esc(p.id)+'"')+'><h4>'+esc(p.name)+(r.ep?' · '+esc(epName(r.ep)):"")+' '+tapeBadge((r.ep&&r.ep.tapeType)||p.tapeType||"normal")+tieBadges(p)+'</h4><div class="rs-meta">'+
@@ -2121,8 +2121,11 @@ function openEv(ev){if(ev.ref==="order"){openOrder(ev.id,"creative");return;}if(
 function genFields(q){q=q||{};return f("ชื่อคิว *",'<input name="gTitle" maxlength="120" value="'+esc(q.title)+'" placeholder="เช่น ประชุมลูกค้า, เช็คโลเคชัน, Fitting">',true)+
   f("เวลา",'<input type="time" name="gTime" value="'+esc(q.time)+'">')+
   f("สถานที่",'<input name="gPlace" maxlength="80" value="'+esc(q.place)+'">')+
+  f("รูปแบบ",'<div class="pick" style="--tc:var(--ink)"><div class="opts">'+[["onsite","On site"],["online","Online"]].map(([v,l])=>'<label style="white-space:nowrap"><input type="radio" name="gMode" value="'+v+'"'+(q.mode===v?" checked":"")+'> '+l+'</label>').join("")+'</div></div>',true)+
+  (()=>{const tm=TEAMS.find(t=>t.key==="Creative")||{c:"var(--ink)"},M=S.members.filter(m=>m.team==="Creative"),cur=Array.isArray(q.who)?q.who:[];
+    return f("Creative",'<div class="pick" style="--tc:'+tm.c+'"><div class="opts">'+(M.length?M.map(m=>'<label><input type="checkbox" name="gWho" value="'+esc(m.id)+'"'+(cur.includes(m.id)?" checked":"")+'> '+esc(m.name)+'</label>').join(""):'<span class="none">ยังไม่มีสมาชิกทีม Creative (เพิ่มได้ที่แท็บ "ทีม")</span>')+'</div></div>',true);})()+
   f("หมายเหตุ",'<textarea name="gNote" maxlength="1000">'+esc(q.note)+'</textarea>',true);}
-function genData(fd,date){return {date,title:String(fd.get("gTitle")||"").trim(),time:fd.get("gTime")||"",place:String(fd.get("gPlace")||"").trim(),note:String(fd.get("gNote")||"")};}
+function genData(fd,date){const md=fd.get("gMode");return {date,title:String(fd.get("gTitle")||"").trim(),time:fd.get("gTime")||"",place:String(fd.get("gPlace")||"").trim(),mode:md==="onsite"||md==="online"?md:"",who:fd.getAll("gWho").map(String),note:String(fd.get("gNote")||"")};}
 function openGeneral(q){
   if(!q)return;
   const QC={research:"Research",meeting:"Meeting",general:"คิวทั่วไป",yindee:"คิวรายการ YINDEE"},cur=QC[q.cat]?q.cat:"general";
