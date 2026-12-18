@@ -135,7 +135,7 @@ function events() {
   const L = []; const add = (date, kind, label, id, field) => { if (date) L.push({ date, kind, label, id, field }); };
   S.projects.forEach(p => { add(p.shootDate, "shoot", p.name, p.id, "shootDate"); add(p.airDate, "air", p.name, p.id, "airDate"); if (p.status !== "ส่งงานแล้ว") { if (p.airDate || p.spotDate) add(C.spotTarget(p.airDate, p.spotDate), "spot", p.name, p.id, "spotDate"); add(C.tapeDateOf(p), "tape", p.name, p.id, "tapeDate"); } add(C.internalDateOf(p), "review C&P", p.name, p.id, "dueDate"); add(C.perDateOf(p), "review พี่เปอร์", p.name, p.id, "perDate"); });
   S.episodes.forEach(e => { const l = C.epName(e) + " · " + nm("projects", e.projectId); add(e.shootDate, "shoot", l, e.id, "shootDate"); add(e.airDate, "air", l, e.id, "airDate"); });
-  S.queues.forEach(q => add(q.date, q.cat === "yindee" ? "YINDEE" : "queue", (q.time ? q.time + " " : "") + q.title, q.id, "date"));
+  S.queues.forEach(q => add(q.date, q.cat === "yindee" ? "YINDEE" : q.cat === "research" ? "Research" : q.cat === "meeting" ? "Meeting" : "queue", (q.time ? q.time + " " : "") + q.title, q.id, "date"));
   S.orders.forEach(o => { if (C.project(o.id)) add(C.oget(o, "creative", "reserve").date, "Reserve", nm("projects", o.id), o.id, "reserve"); });
   return L.sort((a, b) => a.date.localeCompare(b.date));
 }
