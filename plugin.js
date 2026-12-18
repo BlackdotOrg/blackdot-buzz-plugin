@@ -764,7 +764,7 @@ function cascadeData(e,H){const T=tpl(),wd=(a,b)=>a&&b&&b>=a?wdBetween(a,b,H):0;
     projects: { name: "text!", status: PSTAT, tapeType: ["normal", "client"], tieIns: "texts", startDate: "day", shootDate: "day", airDate: "day", tapeDate: "day", spotDate: "day", dueDate: "day", perDate: "day", note: "text", crew: "crew", code: "text", client: "text" },
     tasks: { title: "text!", team: "team!", assigneeId: "members", deadline: "day", startDate: "day", priority: [1, 2, 3, 4], status: STATUSES.map(s => s.k), link: "link", note: "text", projectId: "projects", episodeId: "episodes", progress: "number", revisions: "number", type: "text" },
     edjobs: { title: "text!", start: "day!", days: "number", editorId: "members", projectId: "projects", s: ["todo", "doing", "done"], note: "text" },
-    queues: { title: "text!", date: "day!", time: "time", place: "text", note: "text", cat: ["general", "yindee", "research", "meeting", "shootx"], mode: ["", "onsite", "online"], who: "texts" },
+    queues: { title: "text!", date: "day!", time: "time", place: "text", note: "text", cat: ["general", "yindee", "research", "meeting", "shootx"], mode: ["", "onsite", "online"], who: "texts", code: "text" },
     episodes: { projectId: "projects!", no: "number", tapeType: ["normal", "client"], shootDate: "day", airDate: "day", title: "text", link: "link", note: "text", steps: "steps" },
   };
   function itemFields(sec, it) {
@@ -1325,6 +1325,24 @@ table.bk tr.bk-late td{background:color-mix(in srgb,var(--danger) 7%,transparent
 .rs-note{margin-top:6px;font-size:13px;white-space:pre-wrap;color:var(--ink)}
 .rs-rel{font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--line) 70%,transparent);color:var(--muted)}
 .ti-note{font-size:12px;color:var(--muted);white-space:pre-wrap}
+.jc-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-top:12px;align-items:start}
+@media (max-width:900px){.jc-wrap{grid-template-columns:1fr}}
+.jc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-content:start}
+.jc-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.jc-card.over,.jc-free.over{border-color:var(--ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 18%,transparent)}
+.jc-h{display:flex;align-items:center;gap:8px}
+.jc-code{font-family:var(--mono);font-weight:700;font-size:16px;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;text-align:left}.jc-code:hover{text-decoration:underline}
+.jc-t{font-size:13px;font-weight:600}
+.jc-p{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}.jc-p:hover{text-decoration:underline}
+.jc-list{display:flex;flex-direction:column;gap:6px}
+.jc-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;font:inherit;font-size:13px;color:inherit;background:var(--surface);border:1px solid var(--line);border-left:4px solid #0E7490;border-radius:8px;padding:6px 10px;cursor:pointer;width:100%}
+.jc-row:hover{border-color:var(--ink)}.jc-row.past{opacity:.6}.jc-row[draggable="true"]{cursor:grab}.jc-row.dragging{opacity:.4}
+.jc-row.k-shoot,.jc-row.k-shootx{border-left-color:var(--c-shoot)}
+.jc-row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jc-k{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--line) 70%,transparent);color:var(--muted);white-space:nowrap}
+.jc-free{position:sticky;top:8px;max-height:calc(100vh - 40px);overflow:auto}
+.jc-pick{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px}
+.jc-pick label{display:flex;gap:6px;align-items:center;font-size:13px}
 .gd.nar,.gc.nar{padding:0;border-left-color:transparent}
 .gd.wk,.gc.wk{border-left:1px solid color-mix(in srgb,var(--ink) 28%,transparent)}
 .gname{width:170px}.gname b{font-size:14px}
@@ -1770,12 +1788,46 @@ function rsShoots(){const out=[];
   S.projects.forEach(p=>{if(p.shootDate&&!S.episodes.some(e=>e.projectId===p.id&&e.shootDate===p.shootDate))out.push({date:p.shootDate,p,ep:null});});
   S.queues.forEach(q=>{if(q.cat==="shootx"&&q.date)out.push({date:q.date,time:q.time||"",q,x:true});});
   return out;}
+function jcKey(c){return String(c||"").trim().toUpperCase();}
+function jcRegistry(){const l=setting("jobcodes").list;return Array.isArray(l)?l.filter(x=>x&&x.code):[];}
+/** Every Job Code: from the list kept on this tab, from projects, and from Research / extra-shoot queues. */
+function jobCodes(){const M=new Map(),add=c=>{const k=jcKey(c);if(!k)return null;if(!M.has(k))M.set(k,{key:k,code:String(c).trim(),title:"",note:"",reg:-1,projects:[],items:[]});return M.get(k);};
+  jcRegistry().forEach((r,i)=>{const g=add(r.code);if(!g)return;g.code=String(r.code).trim();g.title=r.title||"";g.note=r.note||"";g.reg=i;});
+  S.projects.forEach(p=>{const g=add(p.code);if(g)g.projects.push(p);});
+  rsShoots().forEach(r=>{const g=add(r.x?r.q.code:r.p.code);if(g)g.items.push({...r,kind:r.x?"shootx":"shoot"});});
+  rsResearch().forEach(r=>{const g=add(r.q.code);if(g)g.items.push({...r,kind:"research"});});
+  M.forEach(g=>g.items.sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||"").localeCompare(String(b.time||""))));
+  return [...M.values()];}
+const JCK={research:"Research",shoot:"ถ่ายทำ",shootx:"ถ่ายทำเพิ่มเติม"};
+function jcRow(r,today,showCode){const q=r.q,id=q?'data-rsq="'+esc(q.id)+'"'+(canWrite?' draggable="true" data-jcdrag="'+esc(q.id)+'"':""):r.ep?'data-rsep="'+esc(r.ep.id)+'"':'data-rsp="'+esc(r.p.id)+'"';
+  const name=q?(q.title||"Research"):r.p.name+(r.ep?" · "+epName(r.ep):"");
+  return '<button class="jc-row k-'+r.kind+(r.date<today?" past":"")+'" '+id+' title="'+(q&&canWrite?"ลากไปวางที่ Job Code อื่นได้":"คลิกเพื่อดูรายละเอียด")+'"><span class="num">'+fmtD(r.date)+(r.time?" "+esc(r.time):"")+'</span><span class="jc-k">'+JCK[r.kind]+'</span><span class="n">'+esc(name)+'</span>'+(showCode&&q&&q.code?'<span class="num" style="color:var(--muted)">'+esc(q.code)+'</span>':"")+'</button>';}
+function vJC(today,tabs){
+  const past=!!UI.rsPast,qq=String(UI.jcQ||"").trim().toLowerCase(),A=jobCodes(),nextOf=g=>(g.items.find(r=>r.date>=today)||{}).date||"";
+  const G=A.filter(g=>qq?[g.code,g.title,g.note].concat(g.projects.map(p=>p.name),g.items.map(r=>r.q?r.q.title:"")).join(" ").toLowerCase().includes(qq):past||g.reg>=0||nextOf(g));
+  G.sort((a,b)=>{const x=nextOf(a),y=nextOf(b);return (x?0:1)-(y?0:1)||x.localeCompare(y)||b.code.localeCompare(a.code,"th",{numeric:true});});
+  const free=rsResearch().map(r=>({...r,kind:"research"})).concat(rsShoots().filter(r=>r.x).map(r=>({...r,kind:"shootx"}))).filter(r=>!jcKey(r.q.code)&&(past||r.date>=today)).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||"").localeCompare(String(b.time||"")));
+  const linked=G.reduce((a,g)=>a+g.items.length,0);
+  const card=g=>{const lab=g.title;
+    return '<div class="jc-card" data-jcdrop="'+esc(g.key)+'"><div class="jc-h"><button class="jc-code" data-jcedit="'+esc(g.key)+'" title="แก้ชื่อหรือรายละเอียดของ Job Code">'+esc(g.code)+'</button><span class="num" style="color:var(--muted);font-size:12px;margin-left:auto">'+g.items.length+' คิว</span></div>'+
+      (lab?'<div class="jc-t">'+esc(lab)+'</div>':"")+(g.projects.length?'<div class="rs-meta"><span>โปรเจกต์ '+g.projects.map(p=>'<button class="jc-p" data-rsp="'+esc(p.id)+'">'+esc(p.name)+'</button>').join(", ")+'</span></div>':"")+
+      (g.note?'<div class="ti-note">'+esc(g.note)+'</div>':"")+
+      '<div class="jc-list">'+(g.items.length?g.items.map(r=>jcRow(r,today)).join(""):'<p class="empty" style="padding:6px 0">ยังไม่มีคิว'+(canWrite?" · ลากคิวจากช่องขวามาวางที่นี่":"")+'</p>')+'</div></div>';};
+  return '<div class="sec-h"><h2>Research &amp; Shooting</h2><button class="btn sm primary needs-write" data-jcedit="new">+ เพิ่ม Job Code</button><p>รวมคิวตาม Job Code · คิวถ่ายทำใช้ Job Code ของโปรเจกต์ · คิว Research และถ่ายทำเพิ่มเติมใส่ Job Code ได้ตอนเพิ่มคิวในปฏิทิน หรือลากคิวที่ยังไม่มี Job Code มาวางในการ์ด</p></div>'+tabs+
+    '<div class="kpis"><div class="kpi"><b>'+A.length+'</b><span>Job Code ทั้งหมด</span></div><div class="kpi"><b>'+linked+'</b><span>คิวที่ผูก Job Code แล้ว</span></div><div class="kpi"><b>'+free.length+'</b><span>คิวที่ยังไม่มี Job Code'+(past?"":" (ที่จะถึง)")+'</span></div></div>'+
+    '<div class="cal-bar" style="margin-top:14px;gap:8px;flex-wrap:wrap"><input id="jcQ" type="search" placeholder="ค้นหา Job Code / ชื่อเทป…" value="'+esc(UI.jcQ||"")+'" style="flex:1;min-width:180px;max-width:300px"><button class="btn sm'+(past?" on":"")+'" data-rspast>'+(past?"✓ ":"")+'แสดง Job Code และคิวที่ผ่านมาแล้ว</button><span style="font-size:12px;color:var(--muted)">'+(qq?"พบ "+G.length+" โค้ด":past?"แสดงทุกโค้ด":"แสดงเฉพาะโค้ดที่มีคิวจะถึง หรือที่เพิ่มในหน้านี้ ("+G.length+" จาก "+A.length+")")+'</span></div>'+
+    '<div class="jc-wrap"><div class="jc-grid">'+(G.length?G.map(card).join(""):'<p class="empty" style="padding:14px 0">'+(qq?"ไม่พบ Job Code ที่ค้นหา":A.length?'ไม่มี Job Code ที่มีคิวจะถึง · กด "แสดง Job Code และคิวที่ผ่านมาแล้ว" เพื่อดูทั้งหมด':'ยังไม่มี Job Code · กด "+ เพิ่ม Job Code" หรือใส่ Job Code ในโปรเจกต์ / คิว')+'</p>')+'</div>'+
+    '<aside class="panel jc-free" data-jcdrop=""><h3 style="margin:0;font-size:14px">คิวที่ยังไม่มี Job Code</h3><p style="margin:0;font-size:12px;color:var(--muted)">Research และถ่ายทำเพิ่มเติม'+(canWrite?' · ลากไปวางในการ์ด Job Code · ลากคิวจากการ์ดมาวางที่นี่เพื่อเอา Job Code ออก':"")+'</p>'+
+    (free.length?free.map(r=>jcRow(r,today)).join(""):'<p class="empty">ทุกคิวมี Job Code แล้ว</p>')+'</aside></div>';
+}
 function vRS(){
   const today=todayISO(),SH=UI.rsKind==="shoot",past=!!UI.rsPast;
+  const tabs='<div class="qtabs" role="tablist" style="margin-bottom:14px"><button role="tab" data-rskind="research" aria-selected="'+(UI.rsKind!=="shoot"&&UI.rsKind!=="code")+'">Research</button><button role="tab" data-rskind="shoot" aria-selected="'+SH+'">Shooting</button><button role="tab" data-rskind="code" aria-selected="'+(UI.rsKind==="code")+'">Job Code</button></div>';
+  if(UI.rsKind==="code")return vJC(today,tabs);
   const all=SH?rsShoots():rsResearch(),L=all.filter(r=>past||r.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||"").localeCompare(String(b.time||""))||String(a.p?a.p.name:a.q.title).localeCompare(String(b.p?b.p.name:b.q.title),"th"));
   const up=all.filter(r=>r.date>=today),wk=up.filter(r=>daysBetween(today,r.date)<=7).length,nxt=up.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
   const names=(p,tk)=>crewOf(p,tk).map(x=>(member(x.id)||{}).name).filter(Boolean).join(", ");
-  const item=r=>{if(!SH||r.x){const q=r.q;return '<button class="rs-it'+(r.x?" shoot":"")+'" data-rsq="'+esc(q.id)+'"><h4>'+esc(q.title||"Research")+(r.x?' <span class="rs-rel">ถ่ายทำเพิ่มเติม</span>':"")+'</h4><div class="rs-meta">'+(q.time?'<span>เวลา <b>'+esc(q.time)+'</b></span>':"")+(q.place?'<span>สถานที่ <b>'+esc(q.place)+'</b></span>':"")+(q.mode?'<span>รูปแบบ <b>'+(q.mode==="online"?"Online":"On site")+'</b></span>':"")+((Array.isArray(q.who)&&q.who.length)?'<span>Creative <b>'+esc(q.who.map(id=>(member(id)||{}).name).filter(Boolean).join(", "))+'</b></span>':"")+(!q.time&&!q.place&&!q.mode?'<span>ยังไม่ระบุเวลา / สถานที่</span>':"")+'</div>'+(q.note?'<div class="rs-note">'+esc(q.note)+'</div>':"")+'</button>';}
+  const item=r=>{if(!SH||r.x){const q=r.q;return '<button class="rs-it'+(r.x?" shoot":"")+'" data-rsq="'+esc(q.id)+'"><h4>'+esc(q.title||"Research")+(r.x?' <span class="rs-rel">ถ่ายทำเพิ่มเติม</span>':"")+(q.code?'<span class="rs-rel">Job Code <b style="font-family:var(--mono);color:var(--ink)">'+esc(q.code)+'</b></span>':"")+'</h4><div class="rs-meta">'+(q.time?'<span>เวลา <b>'+esc(q.time)+'</b></span>':"")+(q.place?'<span>สถานที่ <b>'+esc(q.place)+'</b></span>':"")+(q.mode?'<span>รูปแบบ <b>'+(q.mode==="online"?"Online":"On site")+'</b></span>':"")+((Array.isArray(q.who)&&q.who.length)?'<span>Creative <b>'+esc(q.who.map(id=>(member(id)||{}).name).filter(Boolean).join(", "))+'</b></span>':"")+(!q.time&&!q.place&&!q.mode?'<span>ยังไม่ระบุเวลา / สถานที่</span>':"")+'</div>'+(q.note?'<div class="rs-note">'+esc(q.note)+'</div>':"")+'</button>';}
     const p=r.p,cr=[["Producer","Producer"],["Creative","Creative"],["Content Creator","Content"],["Production Support & Co-ordinator","Support"]].map(([tk,l])=>{const n=names(p,tk);return n?'<span>'+l+' <b>'+esc(n)+'</b></span>':"";}).join("");
     return '<button class="rs-it shoot" '+(r.ep?'data-rsep="'+esc(r.ep.id)+'"':'data-rsp="'+esc(p.id)+'"')+'><h4>'+esc(p.name)+(r.ep?' · '+esc(epName(r.ep)):"")+' '+tapeBadge((r.ep&&r.ep.tapeType)||p.tapeType||"normal")+(p.code?'<span class="rs-rel">Job Code <b style="font-family:var(--mono);color:var(--ink)">'+esc(p.code)+'</b></span>':"")+tieBadges(p)+'</h4><div class="rs-meta">'+
       '<span>สถานะ <b>'+esc(p.status||"—")+'</b></span>'+(p.airDate?'<span>ออกอากาศ <b>'+fmtD(p.airDate)+'</b></span>':"")+cr+'</div>'+
@@ -1783,7 +1835,7 @@ function vRS(){
   const G={};L.forEach(r=>{(G[r.date]=G[r.date]||[]).push(r);});
   const days=Object.keys(G).map(dt=>{const d=new Date(dt+"T00:00:00");return '<div class="rs-day'+(dt<today?" past":"")+'"><div class="d'+(dt===today?" today":"")+'"><b>'+d.getDate()+'</b><small>'+TH_WD[d.getDay()]+' '+TH_M[d.getMonth()]+' '+(d.getFullYear()+543)+'</small><small><span class="rs-rel">'+rsRel(dt,today)+'</span></small></div><div class="rs-items">'+G[dt].map(item).join("")+'</div></div>';}).join("");
   return '<div class="sec-h"><h2>Research &amp; Shooting</h2>'+(SH?"":'<button class="btn sm primary needs-write" data-rsadd>+ เพิ่มคิว Research</button>')+'<p>'+(SH?'สรุปคิวถ่ายทำทั้งหมด เรียงตามวันถ่าย · ดึงจากวันถ่ายทำของโปรเจกต์และเทป · คลิกเพื่อดูหรือแก้รายละเอียด':'สรุปคิว Research ทั้งหมด เรียงตามวันและเวลา · ดึงจากคิว Research ในปฏิทิน · คลิกเพื่อดูหรือแก้รายละเอียด')+'</p></div>'+
-    '<div class="qtabs" role="tablist" style="margin-bottom:14px"><button role="tab" data-rskind="research" aria-selected="'+!SH+'">Research</button><button role="tab" data-rskind="shoot" aria-selected="'+SH+'">Shooting</button></div>'+
+    tabs+
     '<div class="kpis"><div class="kpi"><b>'+up.length+'</b><span>'+(SH?"คิวถ่ายทำที่จะถึง":"คิว Research ที่จะถึง")+'</span></div><div class="kpi"><b>'+wk+'</b><span>ภายใน 7 วัน</span></div><div class="kpi"><b class="num" style="font-size:20px">'+(nxt?fmtD(nxt.date):"—")+'</b><span>'+(nxt?"คิวถัดไป · "+rsRel(nxt.date,today):"ยังไม่มีคิวถัดไป")+'</span></div></div>'+
     '<div class="cal-bar" style="margin-top:14px"><button class="btn sm'+(past?" on":"")+'" data-rspast>'+(past?"✓ ":"")+'แสดงคิวที่ผ่านมาแล้ว</button></div>'+
     '<div class="panel" style="margin-top:12px">'+(days||'<p class="empty" style="padding:14px 0">'+(SH?"ยังไม่มีคิวถ่ายทำ"+(past?"":"ที่จะถึง")+" · ใส่วันถ่ายทำได้ที่หน้าโปรเจกต์ หรือกดช่องวันในปฏิทิน":"ยังไม่มีคิว Research"+(past?"":"ที่จะถึง")+" · กด \"+ เพิ่มคิว Research\" หรือกดช่องวันในปฏิทิน")+'</p>')+'</div>';
@@ -1909,7 +1961,13 @@ function wire(v){
   if(v==="editorq")wireEditorQ(root);
   if(v==="rs"){root.querySelectorAll("[data-rskind]").forEach(b=>b.addEventListener("click",()=>{UI.rsKind=b.dataset.rskind;render();}));root.querySelectorAll("[data-rspast]").forEach(b=>b.addEventListener("click",()=>{UI.rsPast=!UI.rsPast;render();}));
     root.querySelectorAll("[data-rsq]").forEach(b=>b.addEventListener("click",()=>openGeneral(S.queues.find(x=>x.id===b.dataset.rsq))));root.querySelectorAll("[data-rsep]").forEach(b=>b.addEventListener("click",()=>openEpisode(S.episodes.find(x=>x.id===b.dataset.rsep))));
-    root.querySelectorAll("[data-rsp]").forEach(b=>b.addEventListener("click",()=>{const p=project(b.dataset.rsp);p&&openProject(p);}));root.querySelectorAll("[data-rsadd]").forEach(b=>b.addEventListener("click",()=>openQueue(todayISO(),"research")));}
+    root.querySelectorAll("[data-rsp]").forEach(b=>b.addEventListener("click",()=>{const p=project(b.dataset.rsp);p&&openProject(p);}));root.querySelectorAll("[data-rsadd]").forEach(b=>b.addEventListener("click",()=>openQueue(todayISO(),"research")));
+    const jq=$("#jcQ");if(jq){jq.addEventListener("input",e=>{UI.jcQ=e.target.value;const pos=e.target.selectionStart;render();const n=$("#jcQ");if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(x){}}});}
+    root.querySelectorAll("[data-jcedit]").forEach(b=>b.addEventListener("click",()=>openJobCode(b.dataset.jcedit)));
+    if(canWrite){root.querySelectorAll("[data-jcdrag]").forEach(b=>{b.addEventListener("dragstart",e=>{e.dataTransfer.setData("text/plain","jcq:"+b.dataset.jcdrag);e.dataTransfer.effectAllowed="move";b.classList.add("dragging");});b.addEventListener("dragend",()=>b.classList.remove("dragging"));});
+      root.querySelectorAll("[data-jcdrop]").forEach(z=>{z.addEventListener("dragover",e=>{e.preventDefault();z.classList.add("over");});z.addEventListener("dragleave",e=>{if(!z.contains(e.relatedTarget))z.classList.remove("over");});
+        z.addEventListener("drop",e=>{e.preventDefault();z.classList.remove("over");const t=e.dataTransfer.getData("text/plain")||"";if(!t.startsWith("jcq:"))return;const q=S.queues.find(x=>x.id===t.slice(4));if(!q)return;
+          const k=z.dataset.jcdrop;if(jcKey(q.code)===k)return;const g=k?jobCodes().find(x=>x.key===k):null;act(()=>patchDoc("queues",q.id,{code:g?g.code:""}));});});}}
   if(v==="tiein"){root.querySelectorAll("[data-tie]").forEach(b=>b.addEventListener("click",()=>openTiein(b.dataset.tie,b.dataset.tiebrand)));root.querySelectorAll("[data-tip]").forEach(b=>b.addEventListener("click",()=>{const p=project(b.dataset.tip);p&&openProject(p);}));}
   if(v==="backup"){root.querySelectorAll("[data-bk]").forEach(b=>b.addEventListener("click",()=>openBackup(b.dataset.bk,b.dataset.bkkey)));root.querySelectorAll("[data-bkkind]").forEach(b=>b.addEventListener("click",()=>{UI.bkKind=b.dataset.bkkind;render();}));root.querySelectorAll("[data-bkdone]").forEach(b=>b.addEventListener("click",()=>{UI.bkDone=!UI.bkDone;render();}));}
   if(v==="calendar"){
@@ -2120,20 +2178,41 @@ function openMember(m,teamKey){
 function openAnyTask(id){const t=findTask(id);if(!t)return;if(t.job)openEdJob(S.edjobs.find(j=>j.id===t.jobId));else if(t.virtual)openOrder(t.projectId,t.sec);else openTask(t);}
 function openEv(ev){if(ev.ref==="order"){openOrder(ev.id,"creative");return;}if(ev.ref==="q"){openGeneral(S.queues.find(x=>x.id===ev.id));return;}if(ev.ref==="ep")openEpisode(S.episodes.find(x=>x.id===ev.id));else openProject(project(ev.id));}
 function genFields(q){q=q||{};return f("ชื่อคิว *",'<input name="gTitle" maxlength="120" value="'+esc(q.title)+'" placeholder="เช่น ประชุมลูกค้า, เช็คโลเคชัน, Fitting">',true)+
+  '<div class="field" data-jcf><label>Job Code</label><input name="gCode" maxlength="40" list="jcList" autocomplete="off" style="font-family:var(--mono)" value="'+esc(q.code||"")+'" placeholder="เช่น BK69-43"><datalist id="jcList">'+jobCodes().map(g=>'<option value="'+esc(g.code)+'">'+esc(g.title||g.projects.map(p=>p.name).join(", "))+'</option>').join("")+'</datalist></div><div data-jcf></div>'+
   f("เวลา",'<input type="time" name="gTime" value="'+esc(q.time)+'">')+
   f("สถานที่",'<input name="gPlace" maxlength="80" value="'+esc(q.place)+'">')+
   f("รูปแบบ",'<div class="pick" style="--tc:var(--ink)"><div class="opts">'+[["onsite","On site"],["online","Online"]].map(([v,l])=>'<label style="white-space:nowrap"><input type="radio" name="gMode" value="'+v+'"'+(q.mode===v?" checked":"")+'> '+l+'</label>').join("")+'</div></div>',true)+
   (()=>{const tm=TEAMS.find(t=>t.key==="Creative")||{c:"var(--ink)"},M=S.members.filter(m=>m.team==="Creative"),cur=Array.isArray(q.who)?q.who:[];
     return f("Creative",'<div class="pick" style="--tc:'+tm.c+'"><div class="opts">'+(M.length?M.map(m=>'<label><input type="checkbox" name="gWho" value="'+esc(m.id)+'"'+(cur.includes(m.id)?" checked":"")+'> '+esc(m.name)+'</label>').join(""):'<span class="none">ยังไม่มีสมาชิกทีม Creative (เพิ่มได้ที่แท็บ "ทีม")</span>')+'</div></div>',true);})()+
   f("หมายเหตุ",'<textarea name="gNote" maxlength="1000">'+esc(q.note)+'</textarea>',true);}
-function genData(fd,date){const md=fd.get("gMode");return {date,title:String(fd.get("gTitle")||"").trim(),time:fd.get("gTime")||"",place:String(fd.get("gPlace")||"").trim(),mode:md==="onsite"||md==="online"?md:"",who:fd.getAll("gWho").map(String),note:String(fd.get("gNote")||"")};}
+function genData(fd,date){const md=fd.get("gMode");return {date,title:String(fd.get("gTitle")||"").trim(),time:fd.get("gTime")||"",place:String(fd.get("gPlace")||"").trim(),mode:md==="onsite"||md==="online"?md:"",who:fd.getAll("gWho").map(String),code:String(fd.get("gCode")||"").trim(),note:String(fd.get("gNote")||"")};}
+function jcShow(form,cat){form.querySelectorAll("[data-jcf]").forEach(x=>{x.hidden=!(cat==="research"||cat==="shootx");});}
 function openGeneral(q){
   if(!q)return;
   const QC={research:"Research",meeting:"Meeting",shootx:"ถ่ายทำเพิ่มเติม"};if(q.cat==="yindee")QC.yindee="คิวรายการ YINDEE (เลิกใช้แล้ว)";else if(!QC[q.cat])QC.general="คิวทั่วไป (เลิกใช้แล้ว)";const cur=QC[q.cat]?q.cat:"general";
   const body=f("วันที่",'<input type="date" name="date" value="'+esc(q.date)+'">')+f("ประเภทคิว",'<select name="cat">'+opts(Object.keys(QC).map(k=>({v:k,l:QC[k]})),cur)+'</select>')+genFields(q);
-  const read=fd=>({...genData(fd,fd.get("date")),cat:QC[fd.get("cat")]?fd.get("cat"):"general"});
+  const read=fd=>{const d={...genData(fd,fd.get("date")),cat:QC[fd.get("cat")]?fd.get("cat"):"general"};if(d.cat!=="research"&&d.cat!=="shootx")d.code=q.code||"";return d;};
   openDialog(QC[cur],body,(fd,ctl)=>{const d=read(fd);if(!d.date)return "กรุณาเลือกวันที่";if(!d.title)return "กรุณาใส่ชื่อคิว";
     return save("queues",{id:q.id,...d},{base:q,initial:read(ctl.first),force:ctl.force});},()=>remove("queues",q.id));
+  const cs=form.querySelector('[name="cat"]');jcShow(form,cur);cs&&cs.addEventListener("change",()=>jcShow(form,cs.value));
+}
+function openJobCode(key){
+  const isNew=key==="new",g=isNew?{key:"",code:"",title:"",note:"",reg:-1,projects:[],items:[]}:jobCodes().find(x=>x.key===key);if(!g)return;
+  const h0=find("settings","jobcodes"),L0=jcRegistry(),today=todayISO();
+  const free=rsResearch().map(r=>({...r,kind:"research"})).concat(rsShoots().filter(r=>r.x).map(r=>({...r,kind:"shootx"}))).filter(r=>!jcKey(r.q.code)).sort((a,b)=>(b.date>=today)-(a.date>=today)||(a.date>=today?a.date.localeCompare(b.date):b.date.localeCompare(a.date)));
+  const body=f("Job Code *",'<input name="code" maxlength="40" style="font-family:var(--mono)" value="'+esc(g.code)+'"'+(isNew?' required placeholder="เช่น BK69-43"':' readonly')+'>')+'<div></div>'+
+    f("ชื่องาน / รายละเอียดสั้น ๆ",'<input name="title" maxlength="120" value="'+esc(g.title)+'" placeholder="'+esc(g.projects.map(p=>p.name).join(", ")||"เช่น ISUZU ซีซัน 2")+'">',true)+
+    f("หมายเหตุ",'<textarea name="note" maxlength="1000">'+esc(g.note)+'</textarea>',true)+
+    (canWrite?f("เพิ่มคิวที่ยังไม่มี Job Code เข้าโค้ดนี้",free.length?'<div class="jc-pick">'+free.map(r=>'<label><input type="checkbox" name="jcq" value="'+esc(r.q.id)+'"> <span class="num">'+fmtD(r.date)+'</span> <span class="jc-k">'+JCK[r.kind]+'</span> '+esc(r.q.title||"")+'</label>').join("")+'</div>':'<p class="empty" style="padding:4px 0">ทุกคิว Research และถ่ายทำเพิ่มเติมมี Job Code แล้ว</p>',true):"")+
+    (!isNew&&g.items.length?'<p class="full" style="margin:0;color:var(--muted);font-size:13px">โค้ดนี้มี '+g.items.length+' คิว · เปลี่ยน Job Code ของคิวได้โดยลากคิวไปการ์ดอื่น หรือแก้ในคิวนั้น'+(g.projects.length?" · คิวถ่ายทำใช้ Job Code ของโปรเจกต์ (แก้ที่หน้าโปรเจกต์)":"")+'</p>':"");
+  const read=fd=>({code:isNew?String(fd.get("code")||"").trim():g.code,title:String(fd.get("title")||"").trim(),note:String(fd.get("note")||"")});
+  openDialog(isNew?"เพิ่ม Job Code":"Job Code "+g.code,body,async(fd,ctl)=>{const d=read(fd),k=jcKey(d.code);if(!k)return "กรุณาใส่ Job Code";
+    if(isNew&&jobCodes().some(x=>x.key===k))return "มี Job Code นี้อยู่แล้ว";
+    const ids=fd.getAll("jcq").map(String),i0=ctl.first?read(ctl.first):d;
+    if(isNew||d.title!==i0.title||d.note!==i0.note||g.reg<0){const L=L0.slice(),e={code:d.code,title:d.title,note:d.note};if(g.reg>=0)L[g.reg]=e;else L.push(e);
+      await save("settings",{id:"jobcodes",list:L},{base:h0,initial:{list:L0},force:ctl.force});}
+    for(const id of ids)await patchDoc("queues",id,{code:d.code});},
+    !isNew&&g.reg>=0?async()=>{await save("settings",{id:"jobcodes",list:L0.filter((x,j)=>j!==g.reg)},{base:h0,initial:{list:L0},force:true});}:null);
 }
 function openQueue(date,m0){
   let mode=m0||(S.projects.length?"proj":"research");const newId=uid();
@@ -2152,7 +2231,7 @@ function openQueue(date,m0){
     '<div class="full qgrp" id="qGenF">'+genFields()+'<p class="full" style="margin:0;color:var(--muted);font-size:13px" id="qGenHint"></p></div>';
   openDialog("เพิ่มคิว",body,fd=>{
     const dt=fd.get("date");if(!dt)return "กรุณาเลือกวันที่";
-    if(mode!=="proj"){const d=genData(fd,dt);if(!d.title)return "กรุณาใส่ชื่อคิว";return save("queues",{id:newId,...d,cat:mode==="research"||mode==="meeting"||mode==="shootx"?mode:"meeting",createdAt:new Date().toISOString()});}
+    if(mode!=="proj"){const d=genData(fd,dt);if(!d.title)return "กรุณาใส่ชื่อคิว";if(mode!=="research"&&mode!=="shootx")delete d.code;return save("queues",{id:newId,...d,cat:mode==="research"||mode==="meeting"||mode==="shootx"?mode:"meeting",createdAt:new Date().toISOString()});}
     const kind=fd.get("kind"),pid=fd.get("projectId"),ep=fd.get("ep");
     if(!pid)return "กรุณาเลือกโปรเจกต์ หรือเปลี่ยนเป็นคิวทั่วไป";
     const field=kind==="shoot"?"shootDate":"airDate";
@@ -2161,7 +2240,7 @@ function openQueue(date,m0){
       return save("episodes",{id:newId,projectId:pid,no:nx,tapeType:(project(pid)||{}).tapeType||"normal",title:"",link:"",note:"",steps:{},shootDate:kind==="shoot"?dt:"",airDate:kind==="air"?dt:"",createdAt:new Date().toISOString()});}
     return patchDoc("episodes",ep,{[field]:dt});
   });
-  const setMode=m=>{mode=m;form.querySelectorAll("[data-qm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qm===m)));$("#qProjF").hidden=m!=="proj";$("#qGenF").hidden=m==="proj";
+  const setMode=m=>{mode=m;form.querySelectorAll("[data-qm]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qm===m)));$("#qProjF").hidden=m!=="proj";$("#qGenF").hidden=m==="proj";jcShow(form,m);
     $("#qGenHint").textContent=m==="research"?"คิว Research จะขึ้นในปฏิทินเป็นสีเขียวน้ำทะเล":m==="shootx"?"ถ่ายทำเพิ่มเติม (เช่น ถ่าย insert) จะขึ้นในปฏิทินสีเดียวกับถ่ายทำ และในแท็บ Shooting โดยไม่เปลี่ยนวันถ่ายทำของโปรเจกต์":"คิว Meeting จะขึ้นในปฏิทินเป็นสีชมพู";
     const ti=form.querySelector('[name="gTitle"]');if(ti)ti.placeholder=m==="research"?"เช่น หาข้อมูลแขก EP.3, Research โลเคชัน":m==="shootx"?"เช่น ถ่าย insert เพิ่มเติม สงกรานต์ อิสสระ":"เช่น ประชุมลูกค้า ISUZU, ประชุมทีม";
     if(m!=="proj"){ti&&ti.focus();}};
